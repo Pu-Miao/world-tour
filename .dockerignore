@@ -1,0 +1,11 @@
+*
+!public/
+!public/**
+!game.js
+!server.js
+!tables.js
+!Dockerfile
+
+!expedition.js
+
+!event-writer.js

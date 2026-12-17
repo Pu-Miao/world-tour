@@ -1,0 +1,84 @@
+#board.global{
+ display:block;aspect-ratio:3/2;width:min(calc(100% - 376px),(100vh - 115px)*1.5);
+ overflow:auto;scrollbar-width:none;background:#6bc9cb;
+ border:4px solid #fff;border-radius:20px
+}
+#islandSurface{container-type:inline-size;width:100%;height:100%;position:relative;background:url(/islands.png) center/100% 100% no-repeat}
+#islandSurface.zoomed{width:max(155%,1120px);height:auto;aspect-ratio:3/2}
+#routesLayer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#routesLayer polyline{fill:none;stroke:var(--path);stroke-width:12;stroke-linejoin:round;filter:drop-shadow(0 0 3px white)}
+.mapZoom{width:100%;padding:7px 10px;margin-bottom:8px}
+.hall #board.global{display:none}
+.global #center{position:absolute;inset:0;background:none;margin:0;box-shadow:none;pointer-events:none;z-index:9}
+.global #title{display:none}
+.global #center button{pointer-events:auto}
+#board.global button.tile{
+ position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;
+ transform:translate(-50%,-50%);width:4.24cqw;height:3.12cqw;padding:0;margin:0;
+ border:.12cqw solid #d7b886;background:linear-gradient(#fffcf0,#fff1ca);
+ border-radius:.56cqw;box-shadow:0 .22cqw .16cqw #54391690;
+ color:#253d47;font-size:1.09cqw;line-height:1.06;gap:.08cqw;
+ white-space:nowrap;transition:box-shadow .2s
+}
+#board.global button.tile:after{display:none}
+#board.global button.tile small{font:800 1cqw/1 Arial;color:#915125;margin:0;height:auto}
+#board.global button.tile.longName b{font-size:.91cqw}
+#board.global button.tile.airport b{font-size:.79cqw}
+#board.global button.tile.airport{background:#1e76be;color:white;border-color:#d8f6ff}
+#board.global button.tile.airport small{color:white}
+#board.global button.tile.go{background:transparent;border:none;box-shadow:none;width:6cqw;height:5cqw}
+#board.global .go>b{visibility:hidden}
+#board.global button.tile.luck{background:#039abb;color:white}
+#board.global button.tile.fate{background:#aa50c6;color:white}
+#board.global button.tile:is(.income,.property,.arrest){background:#b44734;color:#fff}
+#board.global button.tile.junction:not(.go){border-color:#fff4af;background:#ffcf56;box-shadow:0 .18cqw #a66213,0 0 0 .21cqw #e39c2f}
+#board.global button.tile.junction:before{content:'⑂';position:absolute;top:-.8cqw;right:-.6cqw;background:#163c5f;color:white;border-radius:50%;width:1.5cqw;font:700 1.3cqw/1.5cqw Arial}
+#board.global button.tile.owned{border:.24cqw solid var(--owner);box-shadow:0 .26cqw var(--owner)}
+#board.global button.tile:hover,#board.global button.tile:focus-visible{outline:2px solid white;z-index:10;transform:translate(-50%,-50%) scale(1.42)}
+#board.global .tokens{inset:auto auto 92% 50%;transform:translateX(-50%);width:6.4cqw;display:flex;flex-wrap:wrap;align-content:end;background:transparent;gap:.1cqw}
+#board.global .tokens i{width:1.46cqw;border:.16cqw solid var(--player);height:auto}
+#board.global .tokens i:only-child{width:3.25cqw}
+#board.global .tokens i.active{outline:.2cqw solid #fff57f}
+#board.global button.tile.here{outline:.3cqw solid #fff781;z-index:5}
+.routeA{--path:#007c96}.routeB{--path:#8b3ab7}.routeC{--path:#ba4919}
+#board.global button.tile:is(.routeA,.routeB,.routeC){outline:.32cqw solid var(--path);z-index:4;box-shadow:0 0 0 .52cqw #fff}
+#board.global button.tile.destination{background:var(--path);color:white}
+#board.global button.tile.destination small{color:white}
+#panel>#message:not(:empty){position:static;transform:none;padding:12px;margin:0 0 12px;border-radius:16px;background:#103d51;font-size:16px;box-shadow:none;width:100%;border:none}
+#panel #message .turnBody{gap:12px}
+#panel #message .turnText,#panel #message .flightInfo{font-size:14px}
+#panel #message .turnText b{font-size:18px}
+#panel #message svg{width:42px;margin-bottom:3px}
+#panel #message .rollDie,#panel #message .resultDie{font-size:14px}
+#panel #message .rollDie>span:last-child{padding:6px 12px;border-radius:8px;box-shadow:0 2px #b63e17}
+#panel #message .row button,#panel #message .endTurn{font-size:14px;padding:9px;border-radius:9px}
+#panel #message .row{margin-top:10px}
+.forkActions{display:grid;gap:7px;margin-top:12px}
+.forkActions button{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--path);color:#fff;border:1px solid #fff7;font-size:14px}
+.forkActions small{color:white;font-size:12px}
+.forkActions button:disabled{opacity:1}
+#panel:has(>#message) .managed{margin-top:0}
+@media(max-width:970px){#board.global{width:100%;min-width:0}#panel:has(>#message){width:min(100%,600px)}}
+@media(max-width:600px){#board.global{border-width:2px;border-radius:10px}#board.global button.tile{font-size:1.25cqw}#board.global button.tile small{font-size:1.1cqw}}
+
+#board.global button.tile.go:before{display:none}
+#board.global button.tile.go.here{outline:none}
+#board.global .go .tokens{bottom:100%}
+
+@media(min-width:971px){
+ body:not(.hall) main:has(#board.global){align-items:flex-start}
+ #board.global{position:sticky;top:16px}
+ body:not(.hall) main:has(#board.global) .game{padding:12px}
+ body:not(.hall) main:has(#board.global) .game .recent{max-height:90px;overflow:auto}
+ body:not(.hall) main:has(#board.global) .game .log{padding:5px 0}
+}
+#board.global #islandSurface.scenic .tile:not(:hover):not(:focus-visible):not(.destination){
+ background:none;border-color:transparent;box-shadow:none
+}
+#islandSurface.scenic .tile:not(:hover):not(:focus-visible):not(.destination)>:is(b,small){visibility:hidden}
+#board.global #islandSurface.scenic .tile:not(:hover):not(:focus-visible):before{visibility:hidden}
+#panel>.row .mapZoom{margin-bottom:0}
+#panel>#message .voteBox b{font-size:20px}
+#panel>#message .voteBox small{font-size:14px}
+#board.global .tile.here .tokens i.active{box-shadow:0 0 0 .26cqw white,0 .4cqw 1cqw #102f5d}
+#board.global .tile:has(.tokens i){z-index:6}

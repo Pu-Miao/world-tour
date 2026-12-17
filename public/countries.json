@@ -1,0 +1,410 @@
+[
+ {
+  "name": "中国",
+  "iso": "CN",
+  "capital": "北京",
+  "continent": "亚洲",
+  "currency": "CNY",
+  "price": 3600
+ },
+ {
+  "name": "韩国",
+  "iso": "KR",
+  "capital": "首尔",
+  "continent": "亚洲",
+  "currency": "KRW",
+  "price": 1000
+ },
+ {
+  "name": "日本",
+  "iso": "JP",
+  "capital": "东京",
+  "continent": "亚洲",
+  "currency": "JPY",
+  "price": 1400
+ },
+ {
+  "name": "泰国",
+  "iso": "TH",
+  "capital": "曼谷",
+  "continent": "亚洲",
+  "currency": "THB",
+  "price": 1400
+ },
+ {
+  "name": "越南",
+  "iso": "VN",
+  "capital": "河内",
+  "continent": "亚洲",
+  "currency": "VND",
+  "price": 1200
+ },
+ {
+  "name": "新加坡",
+  "iso": "SG",
+  "capital": "新加坡",
+  "continent": "亚洲",
+  "currency": "SGD",
+  "price": 2600
+ },
+ {
+  "name": "印度",
+  "iso": "IN",
+  "capital": "新德里",
+  "continent": "亚洲",
+  "currency": "INR",
+  "price": 2200
+ },
+ {
+  "name": "尼泊尔",
+  "iso": "NP",
+  "capital": "加德满都",
+  "continent": "亚洲",
+  "currency": "NPR",
+  "price": 1000
+ },
+ {
+  "name": "巴基斯坦",
+  "iso": "PK",
+  "capital": "伊斯兰堡",
+  "continent": "亚洲",
+  "currency": "PKR",
+  "price": 1200
+ },
+ {
+  "name": "阿联酋",
+  "iso": "AE",
+  "capital": "阿布扎比",
+  "continent": "亚洲",
+  "currency": "AED",
+  "price": 3000
+ },
+ {
+  "name": "沙特",
+  "iso": "SA",
+  "capital": "利雅得",
+  "continent": "亚洲",
+  "currency": "SAR",
+  "price": 2400
+ },
+ {
+  "name": "卡塔尔",
+  "iso": "QA",
+  "capital": "多哈",
+  "continent": "亚洲",
+  "currency": "QAR",
+  "price": 2400
+ },
+ {
+  "name": "埃及",
+  "iso": "EG",
+  "capital": "开罗",
+  "continent": "非洲",
+  "currency": "EGP",
+  "price": 2000
+ },
+ {
+  "name": "摩洛哥",
+  "iso": "MA",
+  "capital": "拉巴特",
+  "continent": "非洲",
+  "currency": "MAD",
+  "price": 1600
+ },
+ {
+  "name": "突尼斯",
+  "iso": "TN",
+  "capital": "突尼斯市",
+  "continent": "非洲",
+  "currency": "TND",
+  "price": 1200
+ },
+ {
+  "name": "南非",
+  "iso": "ZA",
+  "capital": "比勒陀利亚",
+  "continent": "非洲",
+  "currency": "ZAR",
+  "price": 2200
+ },
+ {
+  "name": "肯尼亚",
+  "iso": "KE",
+  "capital": "内罗毕",
+  "continent": "非洲",
+  "currency": "KES",
+  "price": 1400
+ },
+ {
+  "name": "尼日利亚",
+  "iso": "NG",
+  "capital": "阿布贾",
+  "continent": "非洲",
+  "currency": "NGN",
+  "price": 1800
+ },
+ {
+  "name": "澳大利亚",
+  "iso": "AU",
+  "capital": "堪培拉",
+  "continent": "大洋洲",
+  "currency": "AUD",
+  "price": 1600
+ },
+ {
+  "name": "新西兰",
+  "iso": "NZ",
+  "capital": "惠灵顿",
+  "continent": "大洋洲",
+  "currency": "NZD",
+  "price": 1800
+ },
+ {
+  "name": "斐济",
+  "iso": "FJ",
+  "capital": "苏瓦",
+  "continent": "大洋洲",
+  "currency": "FJD",
+  "price": 1000
+ },
+ {
+  "name": "美国",
+  "iso": "US",
+  "capital": "华盛顿",
+  "continent": "美洲",
+  "currency": "USD",
+  "price": 2200
+ },
+ {
+  "name": "加拿大",
+  "iso": "CA",
+  "capital": "渥太华",
+  "continent": "美洲",
+  "currency": "CAD",
+  "price": 2400
+ },
+ {
+  "name": "墨西哥",
+  "iso": "MX",
+  "capital": "墨西哥城",
+  "continent": "美洲",
+  "currency": "MXN",
+  "price": 1600
+ },
+ {
+  "name": "巴西",
+  "iso": "BR",
+  "capital": "巴西利亚",
+  "continent": "美洲",
+  "currency": "BRL",
+  "price": 2400
+ },
+ {
+  "name": "阿根廷",
+  "iso": "AR",
+  "capital": "布宜诺斯艾利斯",
+  "continent": "美洲",
+  "currency": "ARS",
+  "price": 2400
+ },
+ {
+  "name": "智利",
+  "iso": "CL",
+  "capital": "圣地亚哥",
+  "continent": "美洲",
+  "currency": "CLP",
+  "price": 1800
+ },
+ {
+  "name": "秘鲁",
+  "iso": "PE",
+  "capital": "利马",
+  "continent": "美洲",
+  "currency": "PEN",
+  "price": 1400
+ },
+ {
+  "name": "哥伦比亚",
+  "iso": "CO",
+  "capital": "波哥大",
+  "continent": "美洲",
+  "currency": "COP",
+  "price": 1600
+ },
+ {
+  "name": "乌拉圭",
+  "iso": "UY",
+  "capital": "蒙得维的亚",
+  "continent": "美洲",
+  "currency": "UYU",
+  "price": 1600
+ },
+ {
+  "name": "英国",
+  "iso": "GB",
+  "capital": "伦敦",
+  "continent": "欧洲",
+  "currency": "GBP",
+  "price": 2400
+ },
+ {
+  "name": "爱尔兰",
+  "iso": "IE",
+  "capital": "都柏林",
+  "continent": "欧洲",
+  "currency": "EUR",
+  "price": 1800
+ },
+ {
+  "name": "法国",
+  "iso": "FR",
+  "capital": "巴黎",
+  "continent": "欧洲",
+  "currency": "EUR",
+  "price": 2600
+ },
+ {
+  "name": "德国",
+  "iso": "DE",
+  "capital": "柏林",
+  "continent": "欧洲",
+  "currency": "EUR",
+  "price": 2800
+ },
+ {
+  "name": "奥地利",
+  "iso": "AT",
+  "capital": "维也纳",
+  "continent": "欧洲",
+  "currency": "EUR",
+  "price": 2000
+ },
+ {
+  "name": "瑞士",
+  "iso": "CH",
+  "capital": "伯尔尼",
+  "continent": "欧洲",
+  "currency": "CHF",
+  "price": 1600
+ },
+ {
+  "name": "意大利",
+  "iso": "IT",
+  "capital": "罗马",
+  "continent": "欧洲",
+  "currency": "EUR",
+  "price": 3000
+ },
+ {
+  "name": "西班牙",
+  "iso": "ES",
+  "capital": "马德里",
+  "continent": "欧洲",
+  "currency": "EUR",
+  "price": 2200
+ },
+ {
+  "name": "葡萄牙",
+  "iso": "PT",
+  "capital": "里斯本",
+  "continent": "欧洲",
+  "currency": "EUR",
+  "price": 1800
+ },
+ {
+  "name": "挪威",
+  "iso": "NO",
+  "capital": "奥斯陆",
+  "continent": "欧洲",
+  "currency": "NOK",
+  "price": 2200
+ },
+ {
+  "name": "瑞典",
+  "iso": "SE",
+  "capital": "斯德哥尔摩",
+  "continent": "欧洲",
+  "currency": "SEK",
+  "price": 2400
+ },
+ {
+  "name": "芬兰",
+  "iso": "FI",
+  "capital": "赫尔辛基",
+  "continent": "欧洲",
+  "currency": "EUR",
+  "price": 1800
+ },
+ {
+  "name": "荷兰",
+  "iso": "NL",
+  "capital": "阿姆斯特丹",
+  "continent": "欧洲",
+  "currency": "EUR",
+  "price": 2400
+ },
+ {
+  "name": "比利时",
+  "iso": "BE",
+  "capital": "布鲁塞尔",
+  "continent": "欧洲",
+  "currency": "EUR",
+  "price": 2000
+ },
+ {
+  "name": "丹麦",
+  "iso": "DK",
+  "capital": "哥本哈根",
+  "continent": "欧洲",
+  "currency": "DKK",
+  "price": 2200
+ },
+ {
+  "name": "波兰",
+  "iso": "PL",
+  "capital": "华沙",
+  "continent": "欧洲",
+  "currency": "PLN",
+  "price": 1600
+ },
+ {
+  "name": "捷克",
+  "iso": "CZ",
+  "capital": "布拉格",
+  "continent": "欧洲",
+  "currency": "CZK",
+  "price": 1800
+ },
+ {
+  "name": "匈牙利",
+  "iso": "HU",
+  "capital": "布达佩斯",
+  "continent": "欧洲",
+  "currency": "HUF",
+  "price": 1600
+ },
+ {
+  "name": "俄罗斯",
+  "iso": "RU",
+  "capital": "莫斯科",
+  "continent": "欧洲",
+  "currency": "RUB",
+  "price": 3200
+ },
+ {
+  "name": "土耳其",
+  "iso": "TR",
+  "capital": "安卡拉",
+  "continent": "亚洲",
+  "currency": "TRY",
+  "price": 1800
+ },
+ {
+  "name": "希腊",
+  "iso": "GR",
+  "capital": "雅典",
+  "continent": "欧洲",
+  "currency": "EUR",
+  "price": 2000
+ }
+]

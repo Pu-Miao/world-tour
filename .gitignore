@@ -1,0 +1,13 @@
+data/
+.env
+node_modules/
+
+.env.*
+*.db
+*.db-*
+*.sqlite
+*.zip
+*.pyz
+*.tar
+*.tgz
+__pycache__/

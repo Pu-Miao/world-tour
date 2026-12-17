@@ -1,0 +1,30 @@
+#hub{display:none}
+.hall #board,.hall #rules{display:none}
+.hall #hub{display:block;width:min(750px,100%);padding:clamp(16px,3vw,34px);border-radius:24px;background:#f8fdff;box-shadow:0 7px #9ed8e6,0 18px 26px #167b9e38}
+#hub h2{font-size:clamp(25px,3vw,36px);margin-bottom:20px}
+.choiceGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.gameChoice{display:grid;text-align:left;gap:6px;color:#fff;padding:18px;min-height:155px;border:3px solid transparent;box-shadow:0 4px 8px #14556a26}
+.gameChoice.board{background:linear-gradient(130deg,#0085b9,#154c99)}
+.gameChoice.mahjong{background:linear-gradient(130deg,#12816f,#094634)}
+.gameChoice.landlord{background:linear-gradient(130deg,#7755bf,#383588)}
+.gameChoice.explore{background:linear-gradient(130deg,#af5a21,#593930)}
+.gameChoice span{font-size:37px}.gameChoice b{font-size:22px}.gameChoice small{color:#fff;font-weight:400}
+.gameChoice[aria-pressed=true]{border-color:#ffd163;box-shadow:0 0 0 2px #d5952d}
+#hub button:disabled{opacity:1}
+.routes,.moves{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
+.routes button,.moves button{flex:1;white-space:nowrap}
+.routes button[aria-pressed=true]{background:#15516f;color:white}
+.brief{padding:15px;background:#ffedc7;border-radius:12px;font-weight:bold}
+.exploring #hub{background:#163539;color:#ebf6ea;box-shadow:0 8px #092328}
+.exploring #hub p,.exploring .recent{color:#c7ded8}
+.exploring .brief{background:#275354;color:#ffda8d}
+.exploring #seconds:after{content:" 秒"}
+.exploring #hub .row span{flex:none}
+@media(max-width:970px){.hall main{flex-direction:column}.hall #hub{max-width:520px}.gameChoice{min-height:110px;padding:10px;gap:2px}.gameChoice b{font-size:17px}.gameChoice span{font-size:26px}.gameChoice small{font-size:11px}.choiceGrid{gap:9px}.hall #hub h2{font-size:22px;margin-bottom:12px}.hall .brand{white-space:nowrap}}
+
+.moves button small{display:block;color:inherit;font-size:12px}
+.exploring details{margin-bottom:10px}
+.exploring summary{cursor:pointer;color:#ffda8d}
+.exploring details p{margin:4px 0}
+
+.islandPreview{display:block;width:100%;border-radius:14px;margin:12px 0}

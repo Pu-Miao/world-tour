@@ -21,6 +21,7 @@ const tools=[
 ]
 let state,tool='hoe',tab='farm',seed='radish',selected=28,nodeSelected=0,area='farm',depth=0,working=false,toastTimer
 let position={x:fieldX+4*tileSize+8,y:fieldY+3*tileSize+8},facing='south',step=0,swing=null,effect=null
+let placing=false,hoverTile=null
 let motion=0,cancelWalk,actionBusy=false
 const number=n=>n.toLocaleString('zh-CN')
 const crop=id=>state.crops.find(item=>item.id===id)
@@ -43,7 +44,11 @@ async function request(action='state',args={},fromTool=false){
    return false
   }
   state=data
-  if(action!=='state')toast(state.farm.logs[0])
+  if(action==='sleep'){
+   placing=false
+   const report=state.farm.report
+   toast('今晨成熟 '+report.ripe+' 株 · 新入库 '+report.output.length+' 批 · 昨日收支 '+report.net+' 金币')
+  }else if(action!=='state')toast(state.farm.logs[0])
   render()
   return true
  }catch{toast('连接异常，请稍后重试');return false}
@@ -124,6 +129,15 @@ function drawPlot(c,plot,x,y,index){
   for(const yy of [3,7,11,14])rect(c,x+2,y+yy,12,1,plot.wet?'#77503e':'#a96e49')
   if(plot.wet){rect(c,x+1,y+3,3,1,'#9fc2b0');rect(c,x+12,y+12,2,1,'#b1cbb7')}
  }
+ if(state.covered.includes(index))rect(c,x+1,y+1,14,14,'#40bcdc38')
+ if(plot.sprinkler){
+  rect(c,x+3,y+10,10,4,'#393747')
+  rect(c,x+5,y+5,6,8,'#477389')
+  rect(c,x+6,y+5,2,7,'#90e2fa')
+  rect(c,x+1,y+3,14,4,'#763f34')
+  rect(c,x+2,y+3,12,2,'#ffbf68')
+  rect(c,x+6,y+1,4,3,'#e8faff')
+ }
  if(plot.debris==='weed')weed(c,x,y)
  if(plot.debris==='stone')stone(c,x,y)
  if(plot.crop)plantArt(c,x,y,plot.crop,crop(plot.crop.id))
@@ -168,7 +182,11 @@ function livestock(c,x,y,id){
  rect(c,x+4,y+15,3,6,'#5b4b42');rect(c,x+17,y+15,3,6,'#5b4b42')
  if(!wool){rect(c,x+6,y+4,6,6,'#5b4b42');rect(c,x+15,y+9,5,5,'#5b4b42')}
 }
-const nodePosition=i=>({x:108+(i%4)*88,y:82+Math.floor(i/4)*73})
+// Keep each hit box separate but vary the silhouettes and paths between nodes.
+const nodePosition=i=>({
+ x:108+(i%4)*88+[0,9,-8,4,-7,12,-5,0,10,-6,10,-10][i],
+ y:82+Math.floor(i/4)*73+[0,-5,7,2,6,4,-1,-3,4,9,2,-3][i]
+})
 function nodeOutline(c,x,y,w,h){
  const color='#ffe28d'
  rect(c,x,y,6,2,color);rect(c,x,y,2,6,color);rect(c,x+w-6,y,6,2,color);rect(c,x+w-2,y,2,6,color)
@@ -176,18 +194,46 @@ function nodeOutline(c,x,y,w,h){
 }
 function drawOre(c,x,y,kind){
  const tint=state.materials[kind].color
- rect(c,x-14,y+8,28,6,'#263b43')
- rect(c,x-13,y-4,26,13,'#646e70');rect(c,x-9,y-9,18,17,'#909994')
- rect(c,x-5,y-12,12,5,'#b3c0b9');rect(c,x-11,y-3,8,5,'#b0b8a8')
- if(kind!=='stone'){rect(c,x-5,y-7,5,5,tint);rect(c,x+3,y-2,7,5,tint);rect(c,x-8,y+4,4,3,tint)}
-}
-function drawPine(c,x,y){
- rect(c,x-3,y+8,6,12,'#8c5f42')
- for(const [offset,width] of [[-15,8],[-11,15],[-6,22],[0,28],[6,34]]){
-  rect(c,x-width/2,y+offset,width,7,'#28684f')
-  rect(c,x-width/2+3,y+offset,width-6,3,'#5b9b64')
+ const vein=kind!=='stone'
+ rect(c,x-17,y+9,34,5,'#342235aa')
+ for(const [dx,dy,size] of [[-14,0,10],[0,-4,14],[-9,-10,17]]){
+  const left=x+dx,top=y+dy
+  rect(c,left+2,top-2,size-4,size+4,'#3a3040')
+  rect(c,left,top,size,size,'#3a3040')
+  rect(c,left+2,top,size-4,size,'#65606b')
+  rect(c,left+2,top+2,size-2,size-5,'#817f87')
+  rect(c,left+2,top,size-6,4,'#c4b9a6')
+  rect(c,left+4,top-1,size-8,2,'#f0d7ae')
+  if(vein){
+   rect(c,left+4,top+3,4,6,'#573e45')
+   rect(c,left+5,top+2,4,5,tint)
+   rect(c,left+6,top+1,2,2,'#fff5d5')
+  }
  }
- rect(c,x-7,y+1,8,3,'#89b66f')
+ if(vein){
+  rect(c,x+9,y-11,1,7,'#fff3be')
+  rect(c,x+7,y-8,5,1,'#ffeda3')
+ }
+}
+function drawWoodlandTree(c,x,y,kind){
+ const pine=kind===0
+ const palette=kind===2?['#662e2e','#ac512e','#dc7c32','#f8bf53','#ffee94']:
+  pine?['#183f3b','#1d6252','#31855b','#7eb753','#bdd97a']:
+  ['#344b2b','#547729','#7cab37','#bbd950','#f3ec91']
+ rect(c,x-17,y+10,34,5,'#26351f70')
+ rect(c,x-5,y-7,10,22,'#492d2b')
+ rect(c,x-3,y-5,6,19,'#915234')
+ rect(c,x-3,y+5,2,8,'#d88c48')
+ for(const sign of [-1,1])rect(c,x+sign*6-2,y+12,5,3,'#633622')
+ for(let row=0;row<35;row++){
+  const radius=pine?Math.floor(3+row*.46+row%9*.5):Math.round(19*Math.sqrt(1-((row-17)/18)**2))
+  for(let dx=-radius;dx<=radius;dx++){
+   const cluster=hash(Math.floor((dx+40)/4),Math.floor((row+dx*.4)/4))
+   const edge=Math.abs(dx)>=radius-1
+   const shade=Math.floor(2.6-row/20-dx/21+cluster/54+hash(dx,row)/140)
+   rect(c,x+dx,y-29+row,1,1,palette[edge?0:Math.max(0,Math.min(4,shade))])
+  }
+ }
 }
 function drawResourceArea(){
  const f=state.farm,forest=area==='forest',background=forest?forestScene:mineScene
@@ -201,19 +247,17 @@ function drawResourceArea(){
   const {x,y}=nodePosition(i)
   if(node.hp){
    if(forest){
-    if(node.kind===0)drawPine(ctx,x,y)
-    else tree(ctx,x-16,y-19,node.kind===2?2:state.season)
-    if(node.kind===2)rect(ctx,x-3,y+6,6,13,'#86503c')
+    drawWoodlandTree(ctx,x,y,node.kind)
    }else drawOre(ctx,x,y,node.kind)
    const max=forest?state.trees[node.kind].hp:depth+2+(node.kind==='goldOre'?1:0)
    rect(ctx,x-15,y+19,30,3,'#22343a');rect(ctx,x-14,y+20,Math.round(28*node.hp/max),1,'#e9c76b')
   }else if(forest){
    rect(ctx,x-8,y+1,16,11,'#79543c');rect(ctx,x-6,y,12,3,'#dbad74');rect(ctx,x-2,y,4,2,'#f4cc8a')
-   if(node.ready-state.farm.day<=1)rect(ctx,x+3,y-5,3,6,'#96c55b')
+   if(node.ready-state.farm.day<=1)weed(ctx,x-7,y-13)
   }else{
    rect(ctx,x-11,y+6,22,5,'#343c40');rect(ctx,x-7,y+2,12,4,'#6c716c')
   }
-  if(i===nodeSelected)nodeOutline(ctx,x-23,y-22,46,48)
+  if(i===nodeSelected)nodeOutline(ctx,x-25,y-31,50,57)
  })
  drawPlayer()
 }
@@ -261,7 +305,21 @@ function draw(){
   herd.forEach((id,i)=>livestock(ctx,307+(i%5)*25,290+Math.floor(i/5)*17,id))
  }
  f.plots.forEach((plot,i)=>drawPlot(ctx,plot,fieldX+(i%state.columns)*16,fieldY+Math.floor(i/state.columns)*16,i))
+ if(placing||tool==='water'){
+  const center=hoverTile??selected
+  const range=wateringArea(center,placing?2:f.tool,state.columns,state.rows)
+  for(const tile of range){
+   const left=fieldX+tile%state.columns*tileSize
+   const top=fieldY+Math.floor(tile/state.columns)*tileSize
+   rect(ctx,left,top,tileSize,tileSize,placing?'#ffdf6f66':'#4bb8ff66')
+   nodeOutline(ctx,left,top,15,15)
+  }
+ }
  drawPlayer()
+ if(f.greenhouse){
+  rect(ctx,fieldX-4,fieldY-5,200,3,'#fff2a4')
+  for(const edge of [fieldX-4,fieldX+194])rect(ctx,edge,fieldY-3,2,132,'#cef4ec')
+ }
  if(state.rain){for(let i=0;i<45;i++){const x=(i*37+7)%480,y=(i*61+13)%336;rect(ctx,x,y,1,4,'#d1e8df88')}}
 }
 function pointAt(index){
@@ -353,7 +411,9 @@ function refreshIcons(){
  }
 }
 function changeArea(next){
- if(!state||actionBusy)return
+ if(!state||actionBusy||working)return
+ hoverTile=null
+ placing=false
  area=next
  if(area==='forest'&&!forestScene.src)forestScene.src='/farm/forest.png'
  if(area==='mine'&&!mineScene.src)mineScene.src='/farm/mine.png'
@@ -366,12 +426,13 @@ function changeArea(next){
  centerMap()
 }
 function selectTool(id){
- if(actionBusy)return
+ if(actionBusy||working)return
  if(id==='axe'&&area!=='forest'){changeArea('forest');return}
  if(id==='pick'&&area!=='mine'){changeArea('mine');return}
+ placing=false
  tool=id
  if(id==='plant')tab='farm'
- renderTools();renderPanel();updateTile()
+ renderTools();renderPanel();updateTile();draw()
 }
 function renderTools(){
  const list=area==='farm'?tools.slice(0,5):tools.slice(5)
@@ -383,13 +444,39 @@ function renderTools(){
   return '<button class="tool" data-tool="'+item.id+'" aria-pressed="'+(tool===item.id)+'" title="'+description+'"><canvas width="16" height="16" aria-hidden="true"></canvas><b>'+item.label+'</b><small>'+description+' · '+(i+1)+' 键</small></button>'
  }).join('')
  for(const button of $('#tools').children)toolIcon(button.firstElementChild.getContext('2d'),button.dataset.tool)
- const available=state.crops.filter(c=>c.season===state.season)
+ const available=state.crops.filter(c=>state.farm.greenhouse||c.season===state.season)
  const selector=$('#seedSelect')
  selector.innerHTML=available.map(item=>'<option value="'+item.id+'">'+item.name+' ×'+(state.farm.seeds[item.id]||0)+'</option>').join('')
  selector.value=available.some(item=>item.id===seed)?seed:available[0].id
- selector.hidden=area!=='farm'||tool!=='plant'
+ selector.hidden=placing||area!=='farm'||tool!=='plant'
 }
 function updateTile(){
+ const f=state.farm
+ const actions=$('#fieldActions')
+ actions.replaceChildren()
+ if(area==='farm'){
+  if(placing){
+   actions.innerHTML='<span>点击空地安装喷灌器</span><button data-stop>取消安装</button>'
+  }else if(f.plots[selected].sprinkler){
+   actions.innerHTML='<span>每天清晨浇灌周围八格</span><button data-pack>收回喷灌器</button>'
+  }else{
+   const target=f.plots[selected]
+   const mature=target.crop&&target.crop.growth>=crop(target.crop.id).days
+   const best=target.debris||target.crop?.withered?'clear':!target.soil?'hoe':!target.crop?'plant':mature?'harvest':!target.wet?'water':null
+   const fieldLabel=tool==='water'?'洒水壶 · '+['单格','横向三格','九宫格'][f.tool]:(f.greenhouse?'四季温室':'露天农田')+' · 喷灌覆盖 '+(state.covered.length-f.plots.filter(p=>p.sprinkler).length)+' 格'
+   actions.innerHTML='<span>'+fieldLabel+'</span>'+
+    (best?'<button data-use="'+best+'">'+tools.find(t=>t.id===best).hint+'此格</button>':'<span>已浇水</span>')
+  }
+ }else if(area==='forest'&&!f.forest[nodeSelected].hp&&!f.forest[nodeSelected].replanted){
+  actions.innerHTML='<span>补种 · 纤维 1</span>'+state.trees.map((tree,i)=>
+   '<button data-sapling="'+i+'" '+(tree.level>f.axe?'disabled':'')+'>'+tree.name+'</button>').join('')
+ }else{
+  const mining=area==='mine'
+  const resource=mining?f.mines[depth][nodeSelected]:f.forest[nodeSelected]
+  const cost=Math.max(2,4-(mining?f.pick:f.axe))
+  actions.innerHTML='<span>'+(mining?'击碎后震裂相邻同类矿石':'每伐五棵得三份纤维')+'</span>'+
+   '<button data-strike '+(!resource.hp?'disabled':'')+'>'+(mining?'开采':'砍伐')+' · '+cost+' 体力</button>'
+ }
  if(area!=='farm'){
   const node=area==='forest'?state.farm.forest[nodeSelected]:state.farm.mines[depth][nodeSelected]
   const name=area==='forest'?state.trees[node.kind].name:state.materials[node.kind].name
@@ -398,7 +485,7 @@ function updateTile(){
  }
  const plot=state.farm.plots[selected]
  const current=plot.crop&&crop(plot.crop.id)
- const description=plot.debris?(plot.debris==='weed'?'杂草':'石块'):current?plot.crop.withered?'已枯萎 · 使用清理工具':current.name+' · '+(plot.crop.growth>=current.days?'成熟可收获':plot.crop.growth+'/'+current.days+' 天')+(plot.wet?' · 已浇水':''):plot.soil?'已耕土地':'未开垦草地'
+ const description=plot.sprinkler?'喷灌器':plot.debris?(plot.debris==='weed'?'杂草':'石块'):current?plot.crop.withered?'已枯萎 · 使用清理工具':current.name+' · '+(plot.crop.growth>=current.days?'成熟可收获':plot.crop.growth+'/'+current.days+' 天')+(plot.wet?' · 已浇水':''):plot.soil?'已耕土地':'未开垦草地'
  $('#tileInfo').textContent='田地 '+(Math.floor(selected/state.columns)+1)+'-'+(selected%state.columns+1)+' · '+description
 }
 function priceChips(price){
@@ -415,25 +502,59 @@ function resourceList(){
  return '<div class="dailyList">'+Object.entries(state.materials).map(([id,item])=>'<div class="dailyLine"><span>'+item.name+'</span><b>'+number(state.farm.materials[id]||0)+'</b></div>').join('')+'</div>'
 }
 function renderPanel(){
- const f=state.farm,available=state.crops.filter(c=>c.season===state.season)
+ const f=state.farm,available=state.crops.filter(c=>state.farm.greenhouse||c.season===state.season)
  if(!available.some(c=>c.id===seed))seed=available[0].id
  for(const button of $('#tabs').children)button.setAttribute('aria-pressed',String(button.dataset.tab===tab))
- if(tab==='farm'){
+ if(tab==='orders'){
+  $('#panel').innerHTML='<h2 class="panelTitle">山谷订单</h2><p class="muted">本周还剩 '+(7-(f.day-1)%7)+' 天 · 累计交付 '+f.ordersDone+' 单</p>'+
+   state.orders.map(order=>{
+    const held=f.goods[order.id]||f.materials[order.id]||0
+    return '<article class="buildCard"><h3>'+order.buyer+' · '+order.name+'</h3>'+
+     '<p>交付 '+order.count+' 份，获得 '+order.reward+' 金币</p>'+
+     '<progress value="'+(order.done?order.count:held)+'" max="'+order.count+'"></progress>'+
+     '<button class="buy" data-deliver="'+order.id+'" '+(order.done||held<order.count?'disabled':'')+'>'+
+     (order.done?'已交付':'交付 · 库存 '+held+' / '+order.count)+'</button></article>'
+   }).join('')
+ }else if(tab==='workshop'){
+  const notes={
+   sprinkler:'占地一格，次日清晨自动浇灌周围八格。可收回重放。',
+   station:'每天加工一份作物或动物产物，次日入库。最多四台。',
+   greenhouse:'全田全年种植，换季保留作物，商店开放四季种子。'
+  }
+  const availableItems=Object.entries(f.goods).filter(([id,n])=>n>0&&state.products['artisan_'+id])
+  const jobs=f.processing.map(id=>state.products[id].name).join('、')
+  $('#panel').innerHTML='<h2 class="panelTitle">设备加工</h2>'+
+   (f.stations?'<div class="buildCard"><h3>加工台 '+f.processing.length+' / '+f.stations+'</h3>'+
+    '<p class="muted">'+(jobs?'明早入库 · '+jobs:'选择一份原料')+'</p>'+
+    (availableItems.length?availableItems.map(([id,n])=>{
+     const result=state.products['artisan_'+id]
+     return '<button class="buy" data-process="'+id+'" '+(f.processing.length>=f.stations?'disabled':'')+'>'+
+      (crop(id)||state.products[id]).name+' ×'+n+' → '+result.name+' · 售 '+result.value+'</button>'
+    }).join(''):'<small>先收获作物或喂养动物</small>')+'</div>':'')+
+   Object.entries(state.equipment).map(([id,item])=>{
+    const placed=id==='greenhouse'&&f.greenhouse||id==='station'&&f.stations>=4
+    const spare=id==='sprinkler'&&f.spareSprinklers
+    return '<article class="buildCard"><h3>'+item.name+'</h3><p class="muted">'+notes[id]+'</p>'+
+     (placed?'<strong>已建成</strong>':(spare?'<p>可用 '+spare+' 台</p>':priceChips(item.price))+
+     '<button class="buy" data-machine="'+id+'" '+(!spare&&!affordable(item.price)?'disabled':'')+'>'+
+     (id==='sprinkler'?'选择安装位置':'建造'+item.name)+'</button>')+'</article>'
+   }).join('')
+ }else if(tab==='farm'){
   const planted=f.plots.filter(p=>p.crop&&!p.crop.withered)
   const grown=planted.filter(p=>p.crop.growth>=crop(p.crop.id).days).length
   const dry=planted.filter(p=>!p.wet&&p.crop.growth<crop(p.crop.id).days).length
-  $('#panel').innerHTML='<h2 class="panelTitle">今日农事</h2><p class="muted">农田共有 '+f.plots.length+' 格，可长期扩展经营。</p><div class="dailyList">'+
-   '<div class="dailyLine"><span>正在生长</span><b>'+planted.length+' 株</b></div><div class="dailyLine '+(!dry?'done':'')+'"><span>需要浇水</span><b>'+dry+' 株</b></div><div class="dailyLine '+(grown?'done':'')+'"><span>可以收获</span><b>'+grown+' 株</b></div></div>'+
-   '<h3>当季种子</h3><div class="seedList">'+available.map(c=>'<button class="seed" data-seed="'+c.id+'" aria-pressed="'+(seed===c.id)+'">'+cropIcon(c.id)+'<div><b>'+c.name+'</b><small>'+c.days+' 天成熟'+(c.regrow?' · '+c.regrow+' 天再生':'')+'</small></div><strong>× '+(f.seeds[c.id]||0)+'</strong></button>').join('')+'</div>'+
+  $('#panel').innerHTML='<h2 class="panelTitle">今日农事</h2><p class="muted">'+(f.greenhouse?'温室已启用 · 全年可种':'距换季还有 '+(29-state.seasonDay)+' 天')+'。</p><div class="dailyList">'+
+   '<div class="dailyLine"><span>正在生长</span><b>'+(planted.length-grown)+' 株</b></div><div class="dailyLine '+(!dry?'done':'')+'"><span>需要浇水</span><b>'+dry+' 株</b></div><div class="dailyLine '+(grown?'done':'')+'"><span>可以收获</span><b>'+grown+' 株</b></div></div>'+
+   '<h3>'+(f.greenhouse?'四季种子':'当季种子')+'</h3><div class="seedList">'+available.map(c=>'<button class="seed" data-seed="'+c.id+'" aria-pressed="'+(seed===c.id)+'">'+cropIcon(c.id)+'<div><b>'+c.name+'</b><small>'+c.days+' 天成熟'+(c.regrow?' · '+c.regrow+' 天再生':'')+'</small></div><strong>× '+(f.seeds[c.id]||0)+'</strong></button>').join('')+'</div>'+
    '<div class="panelSection"><h3>经营记录</h3><ul class="logList">'+f.logs.slice(0,6).map(line=>'<li>'+line+'</li>').join('')+'</ul></div>'
  }else if(tab==='shop'){
-  $('#panel').innerHTML='<h2 class="panelTitle">种子商店</h2><p class="muted">当季剩余 '+(28-state.seasonDay+1)+' 天。合理安排生长周期。</p><div class="shopRows">'+available.map(c=>'<div class="item">'+cropIcon(c.id)+'<div><b>'+c.name+'</b><small>'+c.days+' 天成熟 · 售 '+c.value+' 金币</small></div><strong>'+c.seed+' / 份</strong><div class="buttonGroup"><button class="buy" data-buy="'+c.id+'" data-count="1">购买 1</button><button class="buy" data-buy="'+c.id+'" data-count="5">购买 5</button></div></div>').join('')+'</div>'+
+  $('#panel').innerHTML='<h2 class="panelTitle">种子商店</h2><p class="muted">'+(f.greenhouse?'四季种子均可购买':'换季前还可生长 '+(28-state.seasonDay)+' 天')+'。</p><div class="shopRows">'+available.map(c=>'<div class="item">'+cropIcon(c.id)+'<div><b>'+c.name+'</b><small>'+c.days+' 天成熟 · 售 '+c.value+' 金币</small></div><strong>'+c.seed+' / 份</strong><div class="buttonGroup"><button class="buy" data-buy="'+c.id+'" data-count="1">购买 1</button><button class="buy" data-buy="'+c.id+'" data-count="5">购买 5</button></div></div>').join('')+'</div>'+
    '<div class="panelSection"><h3>农具与建筑</h3><p class="muted">木材和矿石可用于建造、扩建及农具升级。</p><button class="buy" data-tab-link="build">前往建造工坊</button></div>'
  }else if(tab==='bag'){
   const items=Object.entries(f.goods).filter(([,n])=>n>0)
   $('#panel').innerHTML='<h2 class="panelTitle">仓库与出售</h2><p class="muted">作物、动物产物及采集材料都可以存放。</p><div class="shopRows">'+(items.length?items.map(([id,n])=>{
    const c=state.products[id]||crop(id)
-   return '<div class="item">'+cropIcon(id)+'<div><b>'+c.name+'</b><small>库存 '+n+' · '+c.value+' 金币/份</small></div><button class="sell" data-sell="'+id+'" data-count="1">出售 1</button><button class="sell" data-sell="'+id+'" data-count="all">全部</button></div>'
+   return '<div class="item">'+cropIcon(id)+'<div><b>'+c.name+'</b><small>库存 '+n+' · '+c.value+' 金币/份</small></div><button class="sell" data-sell="'+id+'" data-count="1">出售 1</button><button class="sell" data-sell="'+id+'" data-count="all">全部</button>'+(crop(id)?'<button class="buy" data-eat="'+id+'">食用 · 体力 +'+(10+2*c.days)+'</button>':'')+'</div>'
   }).join(''):'<p class="muted">还没有农产品。</p>')+'</div><div class="panelSection"><h3>建设材料</h3><div class="shopRows">'+Object.entries(state.materials).map(([id,m])=>'<div class="item">'+cropIcon(id)+'<div><b>'+m.name+'</b><small>库存 '+(f.materials[id]||0)+' · '+m.value+' 金币/份</small></div><button class="sell" data-sell="'+id+'" data-count="1" '+(!f.materials[id]?'disabled':'')+'>出售 1</button></div>').join('')+'</div></div><p class="muted">累计收获 '+f.harvested+' 份 · 农耕经验 '+f.xp+'</p>'
  }else if(tab==='coop'){
   $('#panel').innerHTML='<h2 class="panelTitle">青瓦养殖场</h2><p class="muted">动物喂饲后在次日产出，扩建禽舍与畜舍可解锁更多动物。</p><div class="dailyList"><div class="dailyLine"><span>禽舍容量</span><b>'+state.occupied.coop+' / '+state.capacity.coop+'</b></div><div class="dailyLine"><span>畜舍容量</span><b>'+state.occupied.barn+' / '+state.capacity.barn+'</b></div><div class="dailyLine"><span>库存饲料</span><b>'+f.feed+' 份</b></div></div>'+
@@ -451,14 +572,29 @@ function renderPanel(){
   }).join('')+'<h3 class="panelSection">农具升级</h3>'+
   Object.entries(state.toolUpgrades).map(([id,b])=>{
    const price=b.levels[f[id]]
-   return '<div class="buildCard"><h3>'+b.name+' · Lv. '+(f[id]+1)+'</h3><p class="muted">'+(id==='tool'?'降低浇水体力消耗':id==='axe'?'提高砍伐效率，解锁硬木树':'提高采矿效率，解锁深层矿洞')+'</p>'+(price?priceChips(price)+'<button class="buy" data-action="upgrade" data-upgrade-tool="'+id+'" '+(!affordable(price)?'disabled':'')+'>升级</button>':'<p class="muted">已达最高等级</p>')+'</div>'
+   return '<div class="buildCard"><h3>'+b.name+' · Lv. '+(f[id]+1)+'</h3><p class="muted">'+(id==='tool'?['升级后一次浇横向三格，消耗两点体力','升级后一次浇九宫格，消耗一点体力','覆盖九宫格'][f.tool]:id==='axe'?'提高砍伐效率，解锁硬木树':'提高采矿效率，解锁深层矿洞')+'</p>'+(price?priceChips(price)+'<button class="buy" data-action="upgrade" data-upgrade-tool="'+id+'" '+(!affordable(price)?'disabled':'')+'>升级</button>':'<p class="muted">已达最高等级</p>')+'</div>'
   }).join('')
  }else{
   const mining=area==='mine'
-  $('#panel').innerHTML='<h2 class="panelTitle">'+(mining?'地下矿洞':area==='forest'?'晨雾林地':'采集资源')+'</h2><p class="muted">砍伐和采矿需要体力。木材与石材用于建设，矿石用于农具和高级建筑。</p>'+
+  $('#panel').innerHTML='<h2 class="panelTitle">'+(mining?'地下矿洞':area==='forest'?'晨雾林地':'采集资源')+'</h2><p class="muted">砍伐和采矿需要体力。砍倒后可用一份纤维补种，次日长成。矿层每天重新分布。</p>'+
   '<div class="dailyList"><div class="dailyLine"><span>已砍伐树木</span><b>'+f.woodcut+'</b></div><div class="dailyLine"><span>已采矿点</span><b>'+f.mined+'</b></div></div><div class="buttonGroup"><button class="secondary" data-area-link="forest">前往林地</button><button class="secondary" data-area-link="mine">前往矿洞</button></div>'+
   (mining?'<h3 class="panelSection">选择矿层</h3><div class="depthTabs">'+state.depthNames.map((name,i)=>'<button data-depth="'+i+'" aria-pressed="'+(depth===i)+'" '+(i>state.unlockedDepth?'disabled':'')+'>'+name+(i>state.unlockedDepth?' · '+(i===1?'采完 4 个矿点解锁':'采完 12 个矿点并升级矿镐'):'')+'</button>').join('')+'</div>':'')+
   '<h3 class="panelSection">材料库存</h3>'+resourceList()
+ }
+ if(tab==='farm'||tab==='resource'){
+  const {farming,logging,mining}=state.skills
+  $('#panel').insertAdjacentHTML('beforeend','<div class="buildCard"><h3>熟练度</h3>'+
+   '<p class="muted">每完成 10 次提升一级，最高五级。</p>'+
+   '<p>耕种 '+f.harvested+' 株 · 每十株前 '+farming+' 株双收</p>'+
+   '<p>伐木 '+f.woodcut+' 棵 · 每棵多得 '+logging+' 木材</p>'+
+   '<p>采矿 '+f.mined+' 处 · 每处石矿多得 '+mining+' 石材</p></div>')
+ }
+ if(f.report&&tab==='farm'){
+  const r=f.report
+  $('#panel').insertAdjacentHTML('afterbegin','<div class="morning"><b>昨日收支 '+(r.net>0?'+':'')+r.net+' 金币</b>'+
+   '<p>收获 '+r.harvest+' · 伐木 '+r.trees+' · 采矿 '+r.rocks+'</p>'+
+   (r.output.length?'<p>入库 · '+r.output.join('、')+'</p>':'')+
+   '<small>今晨成熟 '+r.ripe+' 株'+(r.withered?' · 枯萎 '+r.withered+' 株':'')+'</small></div>')
  }
  refreshIcons()
 }
@@ -472,6 +608,7 @@ function render(){
  $('#gold').textContent=number(f.gold)+' 金币'
  $('#energyText').textContent=f.energy+'/'+state.maxEnergy
  $('#energyFill').style.width=f.energy/state.maxEnergy*100+'%'
+ $('#forecast').textContent='明日'+(state.tomorrowRain?'有雨，自动浇水':'晴朗')+' · '+(state.seasonDay===28&&!f.greenhouse?'换季后作物枯萎':'休息恢复全部体力')
  $('#level').textContent='Lv. '+(1+Math.floor(f.xp/50))
  $('#mapTitle').textContent=area==='farm'?'晨雾农庄':area==='forest'?'晨雾林地':state.depthNames[depth]
  $('#mapHint').textContent=area==='farm'?'选择农具，再点击田地操作':area==='forest'?'点击树木进行砍伐，树木会逐日恢复':'点击矿石进行开采，矿点次日刷新'
@@ -482,6 +619,17 @@ function render(){
 }
 async function operate(){
  if(!state||working||actionBusy)return
+ hoverTile=null
+ if(area==='farm'&&placing){
+  updateTile()
+  draw()
+  if(await request('equipment',{id:'sprinkler',tile:selected})){
+   placing=false
+   render()
+  }
+  return
+ }
+ if(area==='farm'&&state.farm.plots[selected].sprinkler){updateTile();draw();return}
  actionBusy=true
  const action=area==='farm'?tool:area==='forest'?'chop':'mine'
  const target=pointAt(area==='farm'?selected:nodeSelected)
@@ -508,7 +656,12 @@ function locate(event){
  const box=canvas.getBoundingClientRect(),x=(event.clientX-box.left)*canvas.width/box.width,y=(event.clientY-box.top)*canvas.height/box.height
  if(area!=='farm'){
   const index=Array.from({length:12},(_,i)=>i).find(i=>{const p=nodePosition(i);return Math.abs(x-p.x)<=32&&Math.abs(y-p.y)<=32})
-  if(index!==undefined){nodeSelected=index;updateTile();operate()}
+  if(index!==undefined){
+   nodeSelected=index
+   updateTile()
+   draw()
+   if((area==='forest'?state.farm.forest:state.farm.mines[depth])[index].hp)operate()
+  }
   return
  }
  const col=Math.floor((x-fieldX)/tileSize),row=Math.floor((y-fieldY)/tileSize)
@@ -521,12 +674,23 @@ function locate(event){
  }
  selected=row*state.columns+col;updateTile();operate()
 }
+canvas.addEventListener('pointermove',event=>{
+ if(area!=='farm'||actionBusy||event.pointerType!=='mouse'||(!placing&&tool!=='water'))return
+ const box=canvas.getBoundingClientRect()
+ const col=Math.floor(((event.clientX-box.left)*canvas.width/box.width-fieldX)/tileSize)
+ const row=Math.floor(((event.clientY-box.top)*canvas.height/box.height-fieldY)/tileSize)
+ const next=col>=0&&col<state.columns&&row>=0&&row<state.rows?row*state.columns+col:null
+ if(next!==hoverTile){hoverTile=next;draw()}
+})
+canvas.addEventListener('pointerleave',()=>{if(hoverTile!==null){hoverTile=null;draw()}})
 canvas.addEventListener('click',event=>{if(state)locate(event)})
 document.addEventListener('keydown',event=>{
- if(!state||$('#wardrobeDialog').open||event.target.closest('button,input,select,a,textarea'))return
+ if(!state||$('#night').open||$('#wardrobeDialog').open||event.target.closest('input,select,textarea'))return
+ if(event.code==='Space'&&event.target.closest('button,a'))return
  if(/^[1-7]$/.test(event.key)){
   event.preventDefault()
   const index=Number(event.key)-1
+  canvas.focus({preventScroll:true})
   if(area!=='farm'&&index<2)selectTool(tools[5+index].id)
   else if(area==='farm'||index>=5)selectTool(tools[index].id)
   return
@@ -535,7 +699,9 @@ document.addEventListener('keydown',event=>{
  const movement={ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1],ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0]}[event.key]
  if(movement){
   event.preventDefault()
-  if(actionBusy)return
+  if(actionBusy||working)return
+  canvas.focus({preventScroll:true})
+  hoverTile=null
   if(area!=='farm'){
    const col=Math.max(0,Math.min(3,nodeSelected%4+movement[0]))
    const row=Math.max(0,Math.min(2,Math.floor(nodeSelected/4)+movement[1]))
@@ -553,7 +719,7 @@ $('#tools').addEventListener('click',event=>{
  const button=event.target.closest('[data-tool]');if(button)selectTool(button.dataset.tool)
 })
 $('#tabs').addEventListener('click',event=>{
- const button=event.target.closest('[data-tab]');if(button){tab=button.dataset.tab;renderPanel()}
+ const button=event.target.closest('[data-tab]');if(button){tab=button.dataset.tab;renderPanel();$('#panel').scrollTop=0}
 })
 $('#areas').addEventListener('click',event=>{
  const button=event.target.closest('[data-area]');if(button)changeArea(button.dataset.area)
@@ -562,7 +728,18 @@ $('#panel').addEventListener('click',event=>{
  const button=event.target.closest('button')
  if(!button)return
  const data=button.dataset
- if(data.seed){if(area!=='farm')changeArea('farm');seed=data.seed;selectTool('plant')}
+ if(working||actionBusy)return
+ if(data.machine==='sprinkler'){
+  if(area!=='farm')changeArea('farm')
+  placing=true
+  renderTools();updateTile();draw()
+  $('#mapViewport').scrollIntoView({block:'nearest'})
+ }
+ else if(data.machine)request('equipment',{id:data.machine})
+ else if(data.eat)request('eat',{item:data.eat})
+ else if(data.deliver)request('deliver',{item:data.deliver})
+ else if(data.process)request('process',{item:data.process})
+ else if(data.seed){if(area!=='farm')changeArea('farm');seed=data.seed;selectTool('plant')}
  else if(data.buy)request('buySeed',{crop:data.buy,count:Number(data.count)})
  else if(data.sell)request('sell',{item:data.sell,count:data.count==='all'?'all':Number(data.count)})
  else if(data.areaLink)changeArea(data.areaLink)
@@ -570,8 +747,36 @@ $('#panel').addEventListener('click',event=>{
  else if(data.depth!==undefined&&!actionBusy){depth=Number(data.depth);nodeSelected=0;render();centerMap()}
  else if(data.action)request(data.action,{animal:data.animal,building:data.building,tool:data.upgradeTool})
 })
-$('#sleep').onclick=()=>request('sleep')
-$('#quickSleep').onclick=()=>request('sleep')
+$('#fieldActions').onclick=event=>{
+ const button=event.target.closest('button')
+ if(!button||working||actionBusy)return
+ const d=button.dataset
+ if(d.sapling!==undefined)request('replant',{node:nodeSelected,kind:Number(d.sapling)})
+ if(d.pack!==undefined)request('pack',{tile:selected})
+ if(d.stop!==undefined){placing=false;render()}
+ if(d.use){selectTool(d.use);operate()}
+ if(d.strike!==undefined)operate()
+}
+function sleepPrompt(){
+ if(!state||working||actionBusy)return
+ const f=state.farm
+ const dry=f.plots.filter(p=>p.crop&&!p.crop.withered&&!p.wet&&p.crop.growth<crop(p.crop.id).days).length
+ const hungry=Object.keys(f.animals).reduce((sum,id)=>sum+f.animals[id]-f.animalFed[id],0)
+ const warnings=[]
+ if(dry)warnings.push(dry+' 株作物缺水，今晚暂停生长')
+ if(hungry)warnings.push(hungry+' 只动物还没喂，明早没有产出')
+ if(state.seasonDay===28&&!f.greenhouse)warnings.push('明日换季，露天作物将枯萎')
+ if(f.day%7===0)warnings.push('明日更新本周订单')
+ const ripe=f.plots.filter(p=>p.crop&&!p.crop.withered&&p.crop.growth>=crop(p.crop.id).days).length
+ if(!warnings.length)return request('sleep')
+ warnings.unshift('今日净收入 '+(f.gold-f.dayStartGold)+' 金币 · 可收获 '+ripe+' 株')
+ $('#nightDetails').innerHTML=warnings.map(message=>'<p>'+message+'</p>').join('')
+ $('#night').showModal()
+}
+$('#stay').onclick=()=>$('#night').close()
+$('#restNow').onclick=()=>{$('#night').close();request('sleep')}
+$('#sleep').onclick=sleepPrompt
+$('#quickSleep').onclick=sleepPrompt
 $('#seedSelect').onchange=event=>{seed=event.target.value;renderPanel()}
 $('#zoom').onclick=()=>{
  const active=$('#mapViewport').classList.toggle('zoomed')

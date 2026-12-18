@@ -2,6 +2,7 @@
 
 const {check}=require('./game')
 const {defaultLook,validLook}=require('./public/farm/character')
+const wateringArea=require('./public/farm/field')
 const columns=12,rows=8,seasonDays=28,maxEnergy=120
 const seasons=['春','夏','秋','冬']
 const crops=[
@@ -35,6 +36,16 @@ const animals={
  sheep:{name:'绵羊',product:'wool',productName:'羊毛',value:180,price:900,feed:2,building:'barn',level:2}
 }
 const products=Object.fromEntries(Object.values(animals).map(a=>[a.product,{name:a.productName,value:a.value}]))
+const produce={...byId,...products}
+for(const [id,item] of Object.entries(produce)){
+ const name={milk:'熟成奶酪',egg:'盐焗鸡蛋',duckEgg:'咸鸭蛋',wool:'羊毛线'}[id]||item.name+'干'
+ products['artisan_'+id]={name,value:Math.round(item.value*1.6)+15}
+}
+const equipment={
+ sprinkler:{name:'喷灌器',price:{gold:60,wood:6,stone:4,copper:2}},
+ station:{name:'加工台',price:{gold:180,wood:16,stone:10,copper:2}},
+ greenhouse:{name:'四季温室',price:{gold:1500,wood:80,hardwood:12,iron:16,goldOre:8}}
+}
 const buildings={
  house:{name:'农舍',levels:[
   {gold:400,wood:30,stone:20},
@@ -65,13 +76,26 @@ const depthNames=['浅层岩洞','铜石矿层','深岩矿层']
 function forestNodes(){return Array.from({length:12},(_,i)=>{const kind=i<5?0:i<10?1:2;return {kind,hp:trees[kind].hp,ready:0}})}
 function mineNodes(depth,day){
  const types=[['stone','stone','stone','copper'],['stone','copper','copper','iron'],['stone','iron','iron','goldOre']]
- return Array.from({length:12},(_,i)=>{
-  const kind=types[depth][(i+day)%4]
+ // Shuffle a fixed mix so every floor has enough ore to progress.
+ const mix=Array.from({length:12},(_,i)=>types[depth][(i+day)%4])
+ for(let i=mix.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1))
+  ;[mix[i],mix[j]]=[mix[j],mix[i]]
+ }
+ return mix.map(kind=>{
   return {kind,hp:depth+2+(kind==='goldOre'?1:0)}
  })
 }
 const unlockedDepth=f=>f.mined>=12&&f.pick>=1?2:f.mined>=4?1:0
 const energyCap=f=>maxEnergy+(f.house-1)*20
+// Progress follows existing lifetime counters, including saves from earlier versions.
+function skills(f){
+ return {
+  farming:Math.min(5,Math.floor(f.harvested/10)),
+  logging:Math.min(5,Math.floor(f.woodcut/10)),
+  mining:Math.min(5,Math.floor(f.mined/10))
+ }
+}
 const capacity=(f,building)=>building==='coop'?[0,6,10,14][f.coop]:[0,4,8,12][f.barn]
 const occupied=(f,building)=>Object.keys(animals).filter(id=>animals[id].building===building).reduce((n,id)=>n+f.animals[id],0)
 const tools=['hoe','plant','water','harvest','clear']
@@ -92,8 +116,15 @@ function fresh(){
 function normalize(f){
  const needsLook=f.appearance==null
  if(needsLook)f.appearance={...defaultLook}
- if(f.version===2)return needsLook
- f.version=2
+ if(f.version===3)return needsLook
+ f.version=3
+ f.stations=0
+ f.processing=[]
+ f.greenhouse=false
+ f.delivered=[]
+ f.ordersDone=0
+ f.dayStartGold=f.gold
+ f.today={harvest:0,trees:0,rocks:0}
  f.materials??={}
  f.house??=1;f.coop??=1;f.barn??=0;f.axe??=0;f.pick??=0
  f.forest??=forestNodes();f.mines??=depthNames.map((_,i)=>mineNodes(i,f.day))
@@ -111,6 +142,47 @@ function pay(f,price){
  for(const [id,n] of Object.entries(price))if(id!=='gold')f.materials[id]-=n
 }
 function record(f,msg){f.logs.unshift(msg);f.logs.length=Math.min(f.logs.length,16)}
+function weeklyOrders(f){
+ const week=Math.floor((f.day-1)/7)
+ const crop=crops.filter(c=>c.season===season(f.day))[week%3]
+ const requests=[
+  ['集市菜摊',crop.id,2],
+  ['木匠铺','wood',15],
+  ['山谷驿站',week%2?'copper':'stone',week%2?4:12]
+ ]
+ return requests.map(([buyer,id,count])=>{
+  const item=materials[id]||produce[id]
+  return {buyer,id,count,name:item.name,reward:Math.ceil(item.value*count*1.5)+40,done:f.delivered.includes(id)}
+ })
+}
+function irrigation(f){
+ const covered=new Set()
+ f.plots.forEach((plot,i)=>{
+  if(!plot.sprinkler)return
+  for(const tile of wateringArea(i,2,columns,rows))covered.add(tile)
+ })
+ return covered
+}
+function buildEquipment(f,a){
+ check(Object.hasOwn(equipment,a.id),'设备不存在')
+ if(a.id==='sprinkler'){
+  check(Number.isInteger(a.tile)&&f.plots[a.tile],'请选择田地')
+  const plot=f.plots[a.tile]
+  check(!plot.sprinkler&&!plot.debris&&!plot.crop,'请在无作物、无杂物的地块安装')
+  if(f.spareSprinklers)f.spareSprinklers--
+  else pay(f,equipment.sprinkler.price)
+  plot.sprinkler=true
+ }else if(a.id==='station'){
+  check(f.stations<4,'加工台已满')
+  pay(f,equipment.station.price)
+  f.stations++
+ }else{
+  check(!f.greenhouse,'温室已建成')
+  pay(f,equipment.greenhouse.price)
+  f.greenhouse=true
+ }
+ record(f,'建成'+equipment[a.id].name)
+}
 function gather(f,a){
  check(Number.isInteger(a.node)&&a.node>=0&&a.node<12,'请选择采集资源')
  if(a.action==='chop'){
@@ -119,20 +191,28 @@ function gather(f,a){
   check(f.axe>=kind.level,'需要升级斧头才能砍伐硬木树')
   cost(f,Math.max(2,4-f.axe));node.hp=Math.max(0,node.hp-1-f.axe)
   if(node.hp){record(f,kind.name+' · 剩余 '+node.hp+' 耐久');return}
-  add(f.materials,'wood',kind.wood)
+  const wood=kind.wood+skills(f).logging
+  add(f.materials,'wood',wood)
   if(kind.hardwood)add(f.materials,'hardwood',kind.hardwood)
-  node.ready=f.day+kind.days;f.woodcut++
-  record(f,'砍伐'+kind.name+'，获得木材 ×'+kind.wood+(kind.hardwood?'、硬木 ×'+kind.hardwood:''))
+  node.ready=f.day+kind.days;f.woodcut++;f.today.trees++
+  if(f.woodcut%5===0)add(f.materials,'fiber',3)
+  record(f,'砍伐'+kind.name+'，获得木材 ×'+wood+(kind.hardwood?'、硬木 ×'+kind.hardwood:''))
  }else{
   check(Number.isInteger(a.depth)&&a.depth>=0&&a.depth<=unlockedDepth(f),'矿层尚未解锁')
   const node=f.mines[a.depth][a.node]
   check(node.hp>0,'该矿石已采完')
   cost(f,Math.max(2,4-f.pick));node.hp=Math.max(0,node.hp-1-f.pick)
   if(node.hp){record(f,materials[node.kind].name+' · 剩余 '+node.hp+' 耐久');return}
-  const amount=node.kind==='stone'?4:a.depth+2
-  add(f.materials,node.kind,amount);f.mined++
+  const amount=node.kind==='stone'?4+skills(f).mining:a.depth+2
+  add(f.materials,node.kind,amount);f.mined++;f.today.rocks++
+  // A broken seam weakens adjacent deposits of the same ore.
+  let cracked=0
+  f.mines[a.depth].forEach((other,i)=>{
+   const distance=Math.abs(i%4-a.node%4)+Math.abs(Math.floor(i/4)-Math.floor(a.node/4))
+   if(distance===1&&other.kind===node.kind&&other.hp>1){other.hp--;cracked++}
+  })
   if(node.kind!=='stone')add(f.materials,'stone',1)
-  record(f,'采得'+materials[node.kind].name+' ×'+amount)
+  record(f,'采得'+materials[node.kind].name+' ×'+amount+(cracked?'，震裂相邻矿点 ×'+cracked:''))
  }
 }
 function action(f,a){
@@ -142,6 +222,7 @@ function action(f,a){
  if(tools.includes(type)){
   check(Number.isInteger(a.tile)&&a.tile>=0&&a.tile<f.plots.length,'请选择农田')
   const plot=f.plots[a.tile]
+  check(!plot.sprinkler,'喷灌器占用此格')
   if(type==='hoe'){
    check(!plot.debris&&!plot.crop&&!plot.soil,'这里不能耕地')
    cost(f,2);plot.soil=true;record(f,'开垦了一块土地')
@@ -152,30 +233,76 @@ function action(f,a){
    plot.debris=null;plot.crop=null;record(f,'清理了农田')
   }else if(type==='plant'){
    const crop=byId[a.crop]
-   check(crop&&crop.season===season(f.day),'请选择当前季节的种子')
+   check(Object.hasOwn(byId,a.crop)&&(f.greenhouse||crop.season===season(f.day)),'请选择当前季节的种子')
    check(plot.soil&&!plot.crop&&!plot.debris,'请先耕地')
    check((f.seeds[crop.id]||0)>0,'种子不足')
    cost(f,1);f.seeds[crop.id]--;plot.crop={id:crop.id,growth:0,withered:false}
-   if(rain(f.day))plot.wet=true
+   if(rain(f.day)||!!f.irrigated?.includes(a.tile))plot.wet=true
    record(f,'种下了'+crop.name)
   }else if(type==='water'){
-   check(plot.soil&&plot.crop&&!plot.crop.withered&&!plot.wet,'这里不需要浇水')
-   cost(f,Math.max(1,3-f.tool));plot.wet=true;record(f,'给作物浇水')
+   const targets=wateringArea(a.tile,f.tool,columns,rows).map(i=>f.plots[i]).filter(p=>
+    p.soil&&p.crop&&!p.crop.withered&&!p.wet&&p.crop.growth<byId[p.crop.id].days)
+   check(targets.length,'这里不需要浇水')
+   cost(f,Math.max(1,3-f.tool))
+   for(const target of targets)target.wet=true
+   record(f,'浇灌了 '+targets.length+' 株作物')
   }else{
    const crop=plot.crop&&byId[plot.crop.id]
    check(crop&&!plot.crop.withered&&plot.crop.growth>=crop.days,'作物尚未成熟')
-   cost(f,1);add(f.goods,crop.id,1);f.harvested++;f.xp+=5
-   if(crop.regrow){plot.crop.growth=crop.days-crop.regrow;plot.wet=rain(f.day)}
+   const quantity=1+Number(f.harvested%10<skills(f).farming)
+   cost(f,1);add(f.goods,crop.id,quantity);f.harvested++;f.xp+=5;f.today.harvest+=quantity
+   if(crop.regrow){plot.crop.growth=crop.days-crop.regrow;plot.wet=rain(f.day)||!!f.irrigated?.includes(a.tile)}
    else{plot.crop=null;plot.wet=false}
-   record(f,'收获了'+crop.name)
+   record(f,'收获了'+crop.name+' ×'+quantity)
   }
+ }else if(type==='equipment'){
+  buildEquipment(f,a)
+ }else if(type==='pack'){
+  check(Number.isInteger(a.tile)&&f.plots[a.tile]?.sprinkler,'请选择喷灌器')
+  delete f.plots[a.tile].sprinkler
+  f.spareSprinklers=(f.spareSprinklers||0)+1
+  record(f,'已收回喷灌器，可免费重新安装')
+ }else if(type==='eat'){
+  check(Object.hasOwn(byId,a.item)&&f.goods[a.item]>0,'仓库里没有这种作物')
+  check(f.energy<energyCap(f),'体力已满')
+  const restored=Math.min(energyCap(f)-f.energy,10+byId[a.item].days*2)
+  f.goods[a.item]--
+  f.energy+=restored
+  record(f,'吃掉'+byId[a.item].name+'，恢复 '+restored+' 点体力')
+ }else if(type==='process'){
+  check(f.processing.length<f.stations,'需要空闲的加工台')
+  check(Object.hasOwn(produce,a.item)&&f.goods[a.item]>0,'原料不足')
+  f.goods[a.item]--
+  f.processing.push('artisan_'+a.item)
+  record(f,'开始加工'+produce[a.item].name+'，明早入库')
+ }else if(type==='deliver'){
+  const order=weeklyOrders(f).find(o=>o.id===a.item)
+  check(order&&!order.done,'订单已完成或过期')
+  const bag=materials[order.id]?f.materials:f.goods
+  check(bag[order.id]>=order.count,'交付物资不足')
+  bag[order.id]-=order.count
+  f.gold+=order.reward
+  f.ordersDone++
+  f.delivered.push(order.id)
+  record(f,order.buyer+'收货，获得 '+order.reward+' 金币')
+ }else if(type==='replant'){
+  const node=f.forest[a.node]
+  check(Number.isInteger(a.node)&&node&&!node.hp&&!node.replanted,'请选择尚未补种的树桩')
+  check(Number.isInteger(a.kind)&&trees[a.kind]&&f.axe>=trees[a.kind].level,'树种未解锁')
+  check(f.materials.fiber>=1,'补种需要一份纤维')
+  cost(f,2)
+  f.materials.fiber--
+  node.kind=a.kind
+  node.replanted=true
+  node.ready=f.day+1
+  record(f,'补种'+trees[a.kind].name+'，明日长成')
  }else if(type==='appearance'){
   check(validLook(a.look),'请选择有效的农夫外观')
   f.appearance=Object.fromEntries(Object.keys(defaultLook).map(id=>[id,a.look[id]]))
   record(f,'保存了农夫外观')
  }else if(type==='buySeed'){
   const crop=byId[a.crop]
-  check(crop&&crop.season===season(f.day),'商店只出售当季种子')
+  check(Object.hasOwn(byId,a.crop)&&(f.greenhouse||crop.season===season(f.day)),'商店只出售当季种子')
   check([1,5,10].includes(a.count),'请选择购买数量')
   spend(f,crop.seed*a.count);add(f.seeds,crop.id,a.count)
   record(f,'购买'+a.count+'份'+crop.name+'种子')
@@ -224,20 +351,33 @@ function action(f,a){
   gather(f,a)
  }else if(type==='sleep'){
   const next=f.day+1,change=season(next)!==season(f.day)
-  for(const plot of f.plots){
+  const covered=irrigation(f)
+  f.irrigated=[...covered]
+  let ripe=0,withered=0
+  for(const [i,plot] of f.plots.entries()){
    if(plot.crop&&!plot.crop.withered){
     if(plot.wet)plot.crop.growth=Math.min(byId[plot.crop.id].days,plot.crop.growth+1)
-    if(change&&byId[plot.crop.id].season!==season(next))plot.crop.withered=true
+    if(change&&!f.greenhouse&&byId[plot.crop.id].season!==season(next)){
+     plot.crop.withered=true
+     withered++
+    }else if(plot.crop.growth>=byId[plot.crop.id].days)ripe++
    }
-   plot.wet=!!(plot.crop&&!plot.crop.withered&&rain(next))
+   plot.wet=!!(plot.crop&&!plot.crop.withered&&(rain(next)||covered.has(i)))
   }
+  const output=[]
+  for(const item of f.processing){add(f.goods,item,1);output.push(products[item].name)}
+  f.processing=[]
   for(const [id,animal] of Object.entries(animals)){
    const count=f.animalFed[id]
-   if(count){add(f.goods,animal.product,count);record(f,'养殖收获'+animal.productName+' ×'+count)}
+   if(count){add(f.goods,animal.product,count);output.push(animal.productName+' ×'+count);record(f,'养殖收获'+animal.productName+' ×'+count)}
    f.animalFed[id]=0
   }
-  for(const node of f.forest)if(!node.hp&&node.ready<=next){node.hp=trees[node.kind].hp;node.ready=0}
+  for(const node of f.forest)if(!node.hp&&node.ready<=next){node.hp=trees[node.kind].hp;node.ready=0;delete node.replanted}
   f.mines=depthNames.map((_,i)=>mineNodes(i,next))
+  f.report={...f.today,net:f.gold-f.dayStartGold,output,ripe,withered}
+  f.dayStartGold=f.gold
+  f.today={harvest:0,trees:0,rocks:0}
+  if(f.day%7===0)f.delivered=[]
   f.day=next;f.energy=energyCap(f)
   record(f,'第 '+f.day+' 天，'+(rain(next)?'雨天，作物自动浇水':'晴天，新的开始'))
  }else check(false,'无效农场操作')
@@ -254,7 +394,8 @@ module.exports=function(db){
   const migrated=normalize(f)
   if(a.action&&a.action!=='state')action(f,a)
   if(!saved||migrated||a.action&&a.action!=='state')write.run(u.id,JSON.stringify(f))
-  return {user:u,farm:f,columns,rows,seasons,season:season(f.day),seasonDay:(f.day-1)%seasonDays+1,year:Math.floor((f.day-1)/(seasonDays*4))+1,rain:rain(f.day),crops,maxEnergy:energyCap(f),materials,animals,products,buildings,toolUpgrades,trees,depthNames,unlockedDepth:unlockedDepth(f),capacity:{coop:capacity(f,'coop'),barn:capacity(f,'barn')},occupied:{coop:occupied(f,'coop'),barn:occupied(f,'barn')}}
+  return {user:u,farm:f,columns,rows,seasons,season:season(f.day),seasonDay:(f.day-1)%seasonDays+1,year:Math.floor((f.day-1)/(seasonDays*4))+1,rain:rain(f.day),crops,maxEnergy:energyCap(f),materials,animals,products,buildings,toolUpgrades,trees,depthNames,unlockedDepth:unlockedDepth(f),capacity:{coop:capacity(f,'coop'),barn:capacity(f,'barn')},occupied:{coop:occupied(f,'coop'),barn:occupied(f,'barn')},
+   equipment,skills:skills(f),orders:weeklyOrders(f),covered:[...irrigation(f)],tomorrowRain:rain(f.day+1)}
  }
  return {request}
 }

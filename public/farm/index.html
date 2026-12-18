@@ -25,6 +25,7 @@
    <section class="farmMap">
     <div class="mapHeader"><div><h2 id="mapTitle">晨雾农庄</h2><small id="mapHint">选择农具，再点击田地操作</small></div><div class="areaTabs" id="areas" aria-label="地点"><button data-area="farm" aria-pressed="true">农庄</button><button data-area="forest">林地</button><button data-area="mine">矿洞</button></div><div class="mapActions"><button id="zoom" type="button" class="secondary">放大地图</button><button id="quickSleep" type="button" class="secondary">下一天</button></div></div>
     <div class="mapViewport" id="mapViewport"><canvas id="world" width="480" height="336" tabindex="0" aria-label="像素农场地图。方向键移动，空格使用农具，也可直接点击田地或资源点。"></canvas></div>
+    <div id="fieldActions"></div>
     <div class="tileStatus"><span id="tileInfo">田地</span><select id="seedSelect" aria-label="选择播种作物" hidden></select><span class="keyboardHint">方向键 / WASD 移动 · 空格操作</span></div>
     <div class="toolbar" id="tools" aria-label="农具选择"></div>
    </section>
@@ -33,11 +34,12 @@
      <button data-tab="farm" aria-pressed="true">今日农事</button><button data-tab="shop">种子商店</button>
      <button data-tab="bag">仓库出售</button><button data-tab="coop">养殖场</button>
      <button data-tab="build">建造工坊</button><button data-tab="resource">采集资源</button>
+     <button data-tab="orders">每周订单</button><button data-tab="workshop">设备加工</button>
     </div>
     <div id="panel"></div>
     <div class="restPanel">
      <button class="primary sleep" id="sleep">休息 · 下一天</button>
-     <small>作物在浇水后度过一天才会继续生长。</small>
+     <small id="forecast"></small>
     </div>
    </aside>
   </div>
@@ -55,9 +57,15 @@
    <div class="wardrobeFooter"><button class="primary" type="submit">保存外观</button></div>
   </form>
  </dialog>
+ <dialog id="night">
+  <h2>结束今天？</h2>
+  <div id="nightDetails"></div>
+  <div class="buttonGroup"><button class="secondary" id="stay">继续今天</button><button class="primary" id="restNow">睡到明天</button></div>
+ </dialog>
  <div id="loading" class="loading"><h2>正在打开个人农场…</h2><p>你的农场进度将自动保存。</p></div>
  <div id="toast" role="status" aria-live="polite"></div>
  <script src="/farm/character.js"></script>
+ <script src="/farm/field.js"></script>
  <script src="/farm/client.js"></script>
 </body>
 </html>

@@ -40,6 +40,15 @@ h1,h2,h3,p{margin:0}small{font-size:12px;color:#a9bfc5}
 .mapViewport{overflow:auto;overscroll-behavior:contain;background:#162b34;scrollbar-color:#547c78 #142833}
 #world{display:block;width:100%;height:auto;aspect-ratio:10/7;image-rendering:pixelated;outline:none;cursor:crosshair;touch-action:pan-x pan-y}
 #world:focus-visible{outline:2px solid #f2d28b;outline-offset:-2px}.mapViewport.zoomed #world{width:150%;max-width:none}
+#fieldActions{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;background:#24453f;color:#ffebbc;padding:6px 12px;font-size:13px}
+#fieldActions button{padding:5px 10px;border:1px solid #b49b66;background:#193632;color:#ffe5a6;border-radius:5px}
+.morning{margin-bottom:10px;padding:10px;background:#24453f;border-left:3px solid #d4af65;border-radius:5px;color:#ffdf97;font-size:13px}
+.morning p{color:#eef3e0}
+.buildCard progress{display:block;width:100%;height:10px;accent-color:#85cc90;margin:9px 0}
+.buildCard button{white-space:normal}
+#night{border:1px solid #ad985e;border-radius:12px;background:#142f38;color:#f8dfac;padding:22px;width:min(94vw,360px)}
+#night::backdrop{background:#08171bc9}
+#nightDetails{margin:12px 0 20px;color:#e1ebe6;line-height:1.8}
 .tileStatus{display:flex;justify-content:space-between;gap:12px;padding:9px 14px;font-size:13px;background:#132935;color:#dce9e8;border-top:1px solid #42646a}
 .tileStatus #seedSelect{max-width:45%;width:auto;min-width:0;background:#233e49;color:#f6dfaa;border:1px solid #8d7954;padding:2px 5px;border-radius:4px;font-size:12px}
 .keyboardHint{color:#829fa7;text-align:right}
@@ -49,8 +58,8 @@ h1,h2,h3,p{margin:0}small{font-size:12px;color:#a9bfc5}
 .tool[aria-pressed=true]{background:#594c31;color:#fff2ce;border-color:#f5cb76;box-shadow:0 0 0 1px #d4af65}
 .tool small{font-size:11px;color:#b7c8cc}
 .farmPanel{padding:17px;display:grid;gap:16px}
-.panelTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.panelTabs button{background:#1d3846;color:#e0e9ea;border:1px solid #46646e;padding:9px 4px;border-radius:6px;font-weight:700}
+.panelTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.panelTabs button{font-size:12px;background:#1d3846;color:#e0e9ea;border:1px solid #46646e;padding:9px 4px;border-radius:6px;font-weight:700}
 .panelTabs button[aria-pressed=true]{background:#51452f;color:#f9e2ad;border-color:#c8a768}
 .panelTitle{font-size:19px;color:#f2d399;margin-bottom:5px}.muted{color:#a9c1c5;font-size:13px}
 .panelSection{padding:11px 0;border-bottom:1px solid #45616a}
@@ -114,16 +123,21 @@ h1,h2,h3,p{margin:0}small{font-size:12px;color:#a9bfc5}
  .farmBrand{font-size:15px;gap:4px}.farmBrand:before{width:26px;height:24px}
  .farmTitle h1{font-size:17px;letter-spacing:0}.headerRight{gap:4px}.headerRight :is(.back,#wardrobe){font-size:11px;padding:6px;white-space:nowrap}
  #world{min-width:720px}.mapViewport.zoomed #world{min-width:900px}
- .mapViewport{max-height:clamp(285px,50dvh,410px)}
+ .mapViewport{max-height:clamp(220px,43dvh,390px)}
+ #fieldActions{padding:5px 8px;font-size:12px}
+ #fieldActions button{padding:5px 7px}
  .mapHeader{padding:8px 12px}.mapHeader h2{font-size:18px}.mapHeader button{font-size:12px}
  .mapHeader{flex-wrap:wrap}.areaTabs{order:3;width:100%}.areaTabs button{flex:1;padding:4px 7px}.mapHeader small{display:none}
  #quickSleep{display:block;background:linear-gradient(#f4d78d,#d7a64e);color:#25312d;border-color:#f0cc83}
  .tileStatus{font-size:12px}.keyboardHint{display:none}
- .toolbar{padding:8px;gap:5px}.tool{font-size:12px;padding:5px 2px}.tool canvas{width:25px;height:25px}.tool small{font-size:10px}
+ .toolbar{padding:8px;gap:5px}.tool{font-size:12px;padding:5px 2px}.tool canvas{width:25px;height:25px}.tool small{display:none}
  .farmPanel{padding:14px}
 }
 @media(min-width:901px) and (min-height:650px){
- #world{width:min(100%,calc((100dvh - 390px) * 1.42857));margin:0 auto}
+ .mapViewport{height:max(310px,calc(100dvh - 482px))}
+ #world{width:min(100%,max(540px,calc((100dvh - 482px)*1.85)));margin:auto}
+ .workspace{grid-template-columns:minmax(0,1fr) clamp(310px,26vw,408px)}
+ .mapViewport{background:linear-gradient(90deg,#0a2029,#1f433e,#0a2029)}
  .mapViewport.zoomed #world{width:150%;margin:0}
  .farmPanel{height:max(420px,calc(100dvh - 210px));grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
  .farmPanel #panel{overflow:auto;min-height:0;scrollbar-width:thin}
@@ -153,7 +167,9 @@ h1,h2,h3,p{margin:0}small{font-size:12px;color:#a9bfc5}
  .mapHeader{padding:4px 8px}.mapHeader h2{font-size:15px}.mapHeader small{display:none}
  .mapHeader .secondary{padding:4px 8px;font-size:11px}
  #quickSleep{display:none}
- .mapViewport{height:max(130px,calc(100dvh - 205px));max-height:none}
+ .mapViewport{height:max(80px,calc(100dvh - 249px));max-height:none}
+ #fieldActions{font-size:11px;padding:2px 6px;gap:3px}
+ #fieldActions button{padding:4px 6px}
  .mapHeader{flex-wrap:nowrap}.areaTabs{order:0;width:auto;gap:1px;padding:2px}.areaTabs button{padding:3px 6px;font-size:11px}
  #world{width:100%;min-width:630px;margin:0}
  .mapViewport.zoomed #world{min-width:800px}
@@ -163,7 +179,7 @@ h1,h2,h3,p{margin:0}small{font-size:12px;color:#a9bfc5}
  .tool canvas{width:20px;height:20px}.tool small{display:none}
  .farmPanel{height:max(230px,calc(100dvh - 100px));grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;padding:9px;gap:8px}
  .farmPanel #panel{min-height:0;overflow:auto;scrollbar-width:thin}
- .panelTabs{gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}.panelTabs button{padding:5px 3px;font-size:11px}
+ .panelTabs{gap:4px;grid-template-columns:repeat(4,minmax(0,1fr))}.panelTabs button{padding:5px 3px;font-size:11px}
  .panelTitle{font-size:16px}.dailyList{gap:4px;margin:6px 0}.dailyLine{padding:4px 7px;font-size:12px}
  .seedList{gap:4px}.seed,.item{padding:5px;gap:5px}.seedIcon{width:24px;height:24px}.seedIcon canvas{width:20px;height:20px}
  .seed b,.item b{font-size:12px}.restPanel{padding-top:7px}.restPanel .primary{padding:8px;font-size:14px}.restPanel small{display:none}

@@ -44,6 +44,14 @@ for(const [map,config] of Object.entries(marketMaps)){
   assert.equal(resumed.players[0].money,499+payout)
   assert.equal(resumed.market.payout,payout)
   assert.equal(resumed.players[0].marketStats.returned,payout)
+  const notice=resumed.marketNotice
+  if(hits===1)assert.equal(notice,undefined)
+  else{
+   assert.equal(notice.loss,hits===0)
+   assert.equal(notice.headline,hits===0?'股市有风险，投资需谨慎':'搏一搏，单车变摩托')
+   assert.equal(notice.message,'甲玩家'+(hits===0?'血亏501':hits===2?'赢了1,002':'赢了3,507')+'金币')
+   assert.ok(resumed.history[0].includes(notice.message))
+  }
   assert.throws(()=>play(resumed,1,{op:'marketGuess',point:1}))
   play(resumed,1,{op:'end'})
   assert.equal(resumed.market,undefined)

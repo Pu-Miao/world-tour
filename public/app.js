@@ -11,7 +11,13 @@ function speaker(){$('#sound').innerHTML=svg('<path fill="currentColor" d="M4 18
 speaker()
 $('#sound').onclick=()=>{sound=!sound;speaker();tone()}
 document.addEventListener('click',()=>{if(!audio&&window.AudioContext)audio=new AudioContext()},{capture:true,once:true})
-function toast(s){clearTimeout(toastId);$('#toast').textContent=s;toastId=setTimeout(()=>$('#toast').textContent='',3000)}
+function toast(s,variant=''){
+ clearTimeout(toastId)
+ const notification=$('#toast')
+ notification.className=variant
+ notification.textContent=s
+ toastId=setTimeout(()=>notification.textContent='',variant?5500:3000)
+}
 function show(title,s){$('#content').innerHTML='<h2>'+title+'</h2>'+s;modal.showModal()}
 $('#close').onclick=()=>modal.close()
 function priceTable(t,level=0,payments=[]){
@@ -130,7 +136,9 @@ function marketView(player,mine){
  const summary='<p>投入 '+coins(market.stake)+' 金币 · 命中 '+(market.hits||0)+' / 3</p><div class="marketRounds">'+rounds+'</div>'
  if(market.payout!==undefined){
   const profit=market.payout-market.stake
-  return summary+'<p class="'+(profit>=0?'marketHit':'marketMiss')+'">返还 '+coins(market.payout)+' · 盈亏 '+(profit>0?'+':'')+coins(profit)+'</p>'
+  const notice=g.marketNotice?.seq===g.seq?g.marketNotice:null
+  return summary+'<p class="'+(profit>=0?'marketHit':'marketMiss')+'">返还 '+coins(market.payout)+' · 盈亏 '+(profit>0?'+':'')+coins(profit)+'</p>'+
+   (notice?'<div class="marketAnnouncement '+(notice.loss?'marketMiss':'marketHit')+'"><b></b><span></span></div>':'')
  }
  const remaining=3-market.rounds.length,hits=market.hits||0
  const returns=[0,0.5,3,8]
@@ -303,6 +311,11 @@ function render(){
  if(g.phase==='end'&&cur.insolvent)text+='<div class="bankrupt">欠款 '+Math.abs(cur.money).toLocaleString()+' · 破产清算</div>'
  $('#message').innerHTML=stock?'<b>'+heading+'</b>'+text+action:'<div class="turnBody">'+face+'<div class="turnText"><b>'+heading+'</b><div>'+text+'</div></div></div>'+action
  $('#message').classList.toggle('stockMessage',!!stock)
+ const announcement=$('.marketAnnouncement')
+ if(announcement){
+  announcement.querySelector('b').textContent=g.marketNotice.headline
+  announcement.querySelector('span').textContent=g.marketNotice.message
+ }
  $('#message').classList.toggle('rollingTurn',rolling&&!g.vote)
  if(g.vote)showVote(g.vote)
 
@@ -586,6 +599,10 @@ async function api(op='state',extra={}){
  if(key!==last){
  if(prev&&prev.rev!==g?.rev){modal.close();if(!moved)tone(470)}
  last=key;render()
+ const notice=g?.marketNotice
+ if(notice&&prev?.code===g.code&&prev.marketNotice?.seq!==notice.seq){
+  toast(notice.headline+'！'+notice.message,notice.loss?'marketLossToast':'marketWinToast')
+ }
  if(prev?.vote&&g?.voteResult?.id===prev.vote.id&&g.phase!=='over')toast(voteSummary(g.voteResult)+'，继续游戏')
  const continued=prev?.phase==='fork'&&prev.code===g?.code&&prev.seq===g.seq&&g.trail?.length>prev.trail.length
  if((moved||continued)&&!reducedMotion())animateMove(prev)

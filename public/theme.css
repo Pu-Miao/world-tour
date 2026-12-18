@@ -18,6 +18,8 @@
 .marketRounds small{margin:0;font-size:11px;white-space:nowrap}
 .stockMessage .marketHit{color:#8de6b3}
 .stockMessage .marketMiss{color:#ffab9c}
+.marketAnnouncement{display:grid;gap:3px;margin-top:8px;padding:9px 10px;border:1px solid currentColor;border-radius:7px;background:#102531}
+.marketAnnouncement span{font-size:15px;font-weight:800}
 .marketPoints button{min-height:40px}
 #marketForm .marketControls button{margin:0;padding:7px 3px;font-size:12px;white-space:nowrap}
 #marketForm input{width:100%;margin:5px 0;padding:8px;background:#102832;color:#fff3d4;border:1px solid #66818d}
@@ -126,6 +128,9 @@
 .boardApp .rankRow>svg{width:28px;height:28px;max-width:28px;max-height:28px}
 .boardApp .rankRow{grid-template-columns:21px 28px minmax(0,1fr) max-content}
 .boardApp #toast{background:#243b49;border:1px solid #b89860;color:#f1d39a}
+.boardApp #toast.marketLossToast,.boardApp #toast.marketWinToast{width:max-content;max-width:min(90vw,600px);font-weight:800}
+.boardApp #toast.marketLossToast{background:#472831;border-color:#f1a495;color:#ffddd4}
+.boardApp #toast.marketWinToast{background:#153f34;border-color:#86dfad;color:#c2fbda}
 .monopolyEvent{text-align:left;line-height:1.45}
 .monopolyEvent .eventSource{font-size:1.25cqw;letter-spacing:.06em;color:#b5ccd2;margin-bottom:.3cqw}
 .monopolyEvent .eventGain,.monopolyEvent .eventLoss{display:block;font-size:3cqw;margin:.2cqw 0;color:#8edbb2}

@@ -109,6 +109,14 @@ function guessMarket(g,p,guess){
  if(m.hits===3)stats.jackpots++
  if(m.hits===0)stats.losses++
  log(g,p.name+' '+m.name+'结算：命中 '+m.hits+' 次，返还 '+payout+'，盈亏 '+(payout-m.stake))
+ if(m.hits!==1){
+  const loss=m.hits===0
+  const headline=loss?'股市有风险，投资需谨慎':'搏一搏，单车变摩托'
+  const net=Math.abs(payout-m.stake).toLocaleString('zh-CN')
+  const message=p.name+'玩家'+(loss?'血亏':'赢了')+net+'金币'
+  g.marketNotice={seq:g.seq,loss,headline,message}
+  log(g,headline+'！'+message)
+ }
  phase(g,'end')
 }
 const decks={

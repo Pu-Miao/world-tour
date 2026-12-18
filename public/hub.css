@@ -28,3 +28,8 @@
 .exploring details p{margin:4px 0}
 
 .islandPreview{display:block;width:100%;border-radius:14px;margin:12px 0}
+.gameChoice.fishing{grid-column:1/-1;position:relative;min-height:116px;align-content:center;isolation:isolate;overflow:hidden;background:#123e47;text-shadow:0 2px 3px #071d29}
+.gameChoice.fishing:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#042936e6,transparent 76%),url(/fishing/site0.png) 0 78%/200% auto}
+.gameChoice.fishing span{position:absolute;right:7%;bottom:-6px;width:108px;height:108px;background:url(/fishing/angler.png) center/contain no-repeat;transform:scaleX(-1)}
+.campLink{color:#0a6262;font-weight:bold;text-underline-offset:4px}
+@media(max-width:520px){.gameChoice.fishing{min-height:90px}.gameChoice.fishing span{width:80px;height:80px;right:4%}}

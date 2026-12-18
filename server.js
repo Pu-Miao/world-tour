@@ -1,7 +1,7 @@
 const http=require('node:http'),fs=require('node:fs'),crypto=require('node:crypto'),{promisify}=require('node:util')
 const {startVote,castVote,tally,resolveVote,landingRent,standings,play,auto,utilityBill,usDiscount,rentDue,priceAt,flightInfo,maps,boardFor,defaultCash,defaultBonus,player,debtStatus,rent,phase,check,log}=require('./game')
 const expedition=require('./expedition')
-const capacities={mahjong:4,landlord:3,explore:8}
+const capacities={mahjong:4,landlord:3,explore:8,fishing:8}
 function capacityOf(g){return capacities[g.kind]??maps[g.map].capacity}
 const dir=process.env.DATA_DIR||'data'
 fs.mkdirSync(dir,{recursive:true})
@@ -65,6 +65,7 @@ for(const g of rooms.values()){
  }
 }
 const cardTables=require('./tables')(db,rooms)
+const fishing=require('./fishing')(db,rooms)
 const token=()=>crypto.randomBytes(32).toString('hex')
 function save(g,keepTimer=false){
  if(!keepTimer)g.rev++
@@ -97,6 +98,7 @@ function update(u,a){
  }
  }else{
  check(g&&g.code===a.code,'房间状态已变化，请重试')
+ if(g.kind==='fishing')check(g.phase==='lobby'&&['kind','leave','remove'].includes(op),'请在钓场操作')
  if(op==='switchTable'){
   check(g.phase==='lobby'&&['landlord','mahjong'].includes(g.kind),'房间状态已变化')
   cardTables.leaveActive(u,a.previous)
@@ -137,6 +139,7 @@ function update(u,a){
  g=lobby(g.code,u,g.players.filter(p=>!p.retired).map(p=>player(p.id,p.name,p.slot,p.bot)),g.startCash,g.passBonus,g.players.filter(p=>!p.retired).length>4?'global':g.map,g.settings,g.roundLimit);g.rev=rev;g.kind=kind;g.route=route
  }else if(op==='kind'){
   check(typeof a.kind==='string'&&(a.kind==='board'||Object.hasOwn(capacities,a.kind)))
+  if(a.kind==='fishing')check(!g.players.some(p=>p.bot),'请先移除电脑，钓鱼只支持真人')
   check(g.players.length<=(capacities[a.kind]||8),'房间人数超出该游戏上限')
   if(a.kind==='board'&&g.players.length>4&&g.map==='classic'){
    g.settings.classic={startCash:g.startCash,passBonus:g.passBonus}
@@ -145,6 +148,7 @@ function update(u,a){
    g.startCash=config.startCash;g.passBonus=config.passBonus
    g.plots=Array(maps.global.tiles.length).fill(null)
   }
+  if(g.kind==='fishing')for(const p of g.players)delete p.ready
   g.kind=a.kind
  }else if(op==='route'){
   check(g.kind==='explore'&&typeof a.route==='string'&&Object.hasOwn(expedition.routes,a.route))
@@ -199,6 +203,7 @@ function state(u){
  if(!u)return {}
  seen.set(u.id,Date.now())
  let g=find(u.id),tiles=g&&boardFor(g)
+ if(g?.kind==='fishing')return {user:u,game:fishing.publicRoom(g,u.id,Date.now())}
  if(g&&resolveVote(g))save(g)
  const table=cardTables.findSeat(u.id)
  if(!g&&table)return {user:u,cardRoom:{kind:table.kind,code:table.code}}
@@ -237,6 +242,12 @@ http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
  let path=req.url.split('?')[0]
+ if(path==='/fishing'||/^\/fishing\/(?:rules\.js|style\.css|client\.js|(?:angler|friends|pier|market|site[0-7]|fish[0-2]|bags|bait|rods)\.png)$/.test(path)){
+  const file=path==='/fishing'?'/fishing/index.html':path
+  res.setHeader('Content-Type',({html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',png:'image/png'})[file.split('.').pop()])
+  if(file.endsWith('.png'))res.setHeader('Cache-Control','public,max-age=86400')
+  return fs.createReadStream(__dirname+'/public'+file).on('error',()=>{res.statusCode=404;res.end()}).pipe(res)
+ }
  if(/^\/flags\/[A-Z]{2}\.svg$/.test(path)&&fs.existsSync(__dirname+'/public'+path)){
  res.setHeader('Content-Type','image/svg+xml');res.setHeader('Cache-Control','public,max-age=86400')
  return res.end(fs.readFileSync(__dirname+'/public'+path))
@@ -271,6 +282,12 @@ http.createServer(async(req,res)=>{
  u=query('SELECT id,name FROM users WHERE name=?',name);sid=token();run('INSERT INTO sessions VALUES(?,?,?)',sid,u.id,Date.now()+604800000)
  res.setHeader('Set-Cookie','bay='+sid+'; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800'+(process.env.SECURE_COOKIE==='1'||req.headers['x-forwarded-proto']==='https'?'; Secure':''))
  }else if(a.op==='logout'){run('DELETE FROM sessions WHERE token=?',sid);u=null}
+ else if(a.op==='fish'){
+  check(u,'请先登录')
+  const room=find(u.id)
+  if(room&&room.kind!=='fishing')return res.end('{"returnHub":true}')
+  return res.end(JSON.stringify(fishing.action(u,room,a)))
+ }
  else if(a.op!=='state'&&!a.table){check(u,'请先登录');update(u,a)}
  if(a.table){
   const op=['login','register','logout'].includes(a.op)?'state':a.op

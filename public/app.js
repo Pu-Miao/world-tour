@@ -505,6 +505,7 @@ async function api(op='state',extra={}){
   return
  }
  const incoming=data.game
+ if(incoming?.kind==='fishing'){location.replace('/fishing');return}
  const moved=incoming&&g&&incoming.code===g.code&&incoming.seq>g.seq&&incoming.dice.length&&incoming.phase!=='over'
  if(moved&&!document.hidden){
   const view=throwView||startThrow(incoming.dice.length,false)

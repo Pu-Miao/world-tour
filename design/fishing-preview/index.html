@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>闲钓时光 · 美术预览</title>
+<style>
+*{box-sizing:border-box} html{background:#081f26;color:#fff1cd;font:16px/1.6 system-ui,"PingFang SC",sans-serif}body{margin:auto;padding:24px 4vw 64px;max-width:1340px}
+header,nav,footer,.bar{display:flex;align-items:center;gap:20px;flex-wrap:wrap}header,.bar{justify-content:space-between}
+h1,h2,h3{font-family:Songti SC,serif;letter-spacing:.05em}h1{font-size:clamp(26px,4vw,42px);margin:0}h2{font-size:25px;padding-top:22px;border-top:1px solid #375158;margin:36px 0 12px}h3{margin:22px 0 9px;color:#afe0cd}
+a{color:#c5ecde;text-underline-offset:5px}button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:left}button:hover,button:focus-visible,a:hover{color:#ffcd71}
+.grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:1.2rem}.pic{display:block;width:100%;background-color:#12343b;background-repeat:no-repeat;border-radius:8px;box-shadow:0 0 0 1px #efd29638;image-rendering:pixelated}
+button:hover .pic{box-shadow:0 0 0 2px #ffcd71}.label,.note{display:block}.label{margin-top:9px;font-weight:600}small{color:var(--t);margin-right:6px}.note,p,footer{color:#9fc5bf;font-size:14px}p{margin:6px 0 20px}
+.items .pic{background-color:#15343d;background-origin:content-box;padding:6%}.items .label{font-size:15px}
+dialog{background:#0b2830;border:1px solid #bcab78;border-radius:14px;color:inherit;width:min(94vw,146vh,1660px);padding:14px}dialog[open]{display:grid;gap:12px}dialog::backdrop{background:#001114e8}dialog.item{width:min(92vw,75vh,572px)}.bar{gap:8px}.bar a{margin-left:auto}#close{background:#24605b;padding:6px 16px;border-radius:5px}footer{margin-top:40px}
+@media(max-width:900px){.items{--cols:3!important}}@media(max-width:630px){.grid{grid-template-columns:1fr}.items{grid-template-columns:1fr 1fr}.times{grid-template-columns:1fr 1fr}header{gap:6px}}
+</style>
+<header><h1>闲钓时光</h1><nav><a href="#play">玩法</a><a href="#places">钓场</a><a href="#items">道具</a></nav></header>
+<p>美术预览 01　·　点选画面或道具可放大查看</p>
+<main>
+<h2 id="play">从咬钩到卖鱼</h2>
+<div class="grid" style="--cols:2">
+<button type="button" data-file="04-bite.png"><span class="pic" style="aspect-ratio:1672/941;background-image:url(04-bite.png);background-size:100% 100%;background-position:0% 0%"></span><span class="label">普通竿 · 提竿</span><span class="note">雾隐湖早上，3 秒内提竿</span></button>
+<button type="button" data-file="05-lure.png"><span class="pic" style="aspect-ratio:1672/941;background-image:url(05-lure.png);background-size:100% 100%;background-position:0% 0%"></span><span class="label">路亚竿 · 收线</span><span class="note">落日湾黄昏，指针进入绿区时收线</span></button>
+<button type="button" data-file="06-pack.png"><span class="pic" style="aspect-ratio:1672/941;background-image:url(06-pack.png);background-size:100% 100%;background-position:0% 0%"></span><span class="label">鱼获 · 整理背包</span><span class="note">青石溪夜晚，为黄金鳟鱼留出连续三格</span></button>
+<button type="button" data-file="10-shop.png"><span class="pic" style="aspect-ratio:1672/941;background-image:url(10-shop.png);background-size:100% 100%;background-position:0% 0%"></span><span class="label">撤离 · 渔获商店</span><span class="note">三条鱼合计 343 金币</span></button>
+</div>
+<h2 id="places">三处钓场的一天</h2>
+<h3>雾隐湖</h3><div class="grid times" style="--cols:4"><button type="button" data-file="01-lake.png"><span class="pic" style="aspect-ratio:830/462;background-image:url(01-lake.png);background-size:201.44578313253012% 203.67965367965368%;background-position:0.35629453681710216% 0.8350730688935281%"></span><span class="label">早上</span></button>
+<button type="button" data-file="01-lake.png"><span class="pic" style="aspect-ratio:830/462;background-image:url(01-lake.png);background-size:201.44578313253012% 203.67965367965368%;background-position:99.6437054631829% 0.8350730688935281%"></span><span class="label">中午</span></button>
+<button type="button" data-file="01-lake.png"><span class="pic" style="aspect-ratio:830/462;background-image:url(01-lake.png);background-size:201.44578313253012% 203.67965367965368%;background-position:0.35629453681710216% 98.95615866388309%"></span><span class="label">黄昏</span></button>
+<button type="button" data-file="01-lake.png"><span class="pic" style="aspect-ratio:830/462;background-image:url(01-lake.png);background-size:201.44578313253012% 203.67965367965368%;background-position:99.6437054631829% 98.95615866388309%"></span><span class="label">夜晚</span></button></div>
+<h3>青石溪</h3><div class="grid times" style="--cols:4"><button type="button" data-file="02-river.png"><span class="pic" style="aspect-ratio:830/462;background-image:url(02-river.png);background-size:201.44578313253012% 203.67965367965368%;background-position:0.35629453681710216% 0.8350730688935281%"></span><span class="label">早上</span></button>
+<button type="button" data-file="02-river.png"><span class="pic" style="aspect-ratio:830/462;background-image:url(02-river.png);background-size:201.44578313253012% 203.67965367965368%;background-position:99.6437054631829% 0.8350730688935281%"></span><span class="label">中午</span></button>
+<button type="button" data-file="02-river.png"><span class="pic" style="aspect-ratio:830/462;background-image:url(02-river.png);background-size:201.44578313253012% 203.67965367965368%;background-position:0.35629453681710216% 98.95615866388309%"></span><span class="label">黄昏</span></button>
+<button type="button" data-file="02-river.png"><span class="pic" style="aspect-ratio:830/462;background-image:url(02-river.png);background-size:201.44578313253012% 203.67965367965368%;background-position:99.6437054631829% 98.95615866388309%"></span><span class="label">夜晚</span></button></div>
+<h3>落日湾</h3><div class="grid times" style="--cols:4"><button type="button" data-file="03-coast.png"><span class="pic" style="aspect-ratio:830/462;background-image:url(03-coast.png);background-size:201.44578313253012% 203.67965367965368%;background-position:0.35629453681710216% 0.8350730688935281%"></span><span class="label">早上</span></button>
+<button type="button" data-file="03-coast.png"><span class="pic" style="aspect-ratio:830/462;background-image:url(03-coast.png);background-size:201.44578313253012% 203.67965367965368%;background-position:99.6437054631829% 0.8350730688935281%"></span><span class="label">中午</span></button>
+<button type="button" data-file="03-coast.png"><span class="pic" style="aspect-ratio:830/462;background-image:url(03-coast.png);background-size:201.44578313253012% 203.67965367965368%;background-position:0.35629453681710216% 98.95615866388309%"></span><span class="label">黄昏</span></button>
+<button type="button" data-file="03-coast.png"><span class="pic" style="aspect-ratio:830/462;background-image:url(03-coast.png);background-size:201.44578313253012% 203.67965367965368%;background-position:99.6437054631829% 98.95615866388309%"></span><span class="label">夜晚</span></button></div>
+<h2 id="items">六级装备与消耗品</h2>
+<h3>鱼竿</h3><div class="grid items" style="--cols:6"><button type="button" data-file="07-rods.png" style="--t:#e8e5d9"><span class="pic" style="aspect-ratio:1;background-image:url(07-rods.png);background-size:300% 200%;background-position:0% 0%"></span><span class="label"><small>白</small>新手竹竿</span><span class="note">普通竿</span></button>
+<button type="button" data-file="07-rods.png" style="--t:#8ddd9a"><span class="pic" style="aspect-ratio:1;background-image:url(07-rods.png);background-size:300% 200%;background-position:50% 0%"></span><span class="label"><small>绿</small>轻便碳素竿</span><span class="note">普通竿</span></button>
+<button type="button" data-file="07-rods.png" style="--t:#80c7ff"><span class="pic" style="aspect-ratio:1;background-image:url(07-rods.png);background-size:300% 200%;background-position:100% 0%"></span><span class="label"><small>蓝</small>精工竞技竿</span><span class="note">普通竿</span></button>
+<button type="button" data-file="07-rods.png" style="--t:#d7a7ff"><span class="pic" style="aspect-ratio:1;background-image:url(07-rods.png);background-size:300% 200%;background-position:0% 100%"></span><span class="label"><small>紫</small>追风路亚竿</span><span class="note">路亚竿</span></button>
+<button type="button" data-file="07-rods.png" style="--t:#ffd579"><span class="pic" style="aspect-ratio:1;background-image:url(07-rods.png);background-size:300% 200%;background-position:50% 100%"></span><span class="label"><small>金</small>破浪路亚竿</span><span class="note">路亚竿</span></button>
+<button type="button" data-file="07-rods.png" style="--t:#ff8680"><span class="pic" style="aspect-ratio:1;background-image:url(07-rods.png);background-size:300% 200%;background-position:100% 100%"></span><span class="label"><small>红</small>海神路亚竿</span><span class="note">路亚竿</span></button></div>
+<h3>鱼饵</h3><div class="grid items" style="--cols:6"><button type="button" data-file="08-baits.png" style="--t:#e8e5d9"><span class="pic" style="aspect-ratio:1;background-image:url(08-baits.png);background-size:300% 200%;background-position:0% 0%"></span><span class="label"><small>白</small>蚯蚓</span><span class="note">免费</span></button>
+<button type="button" data-file="08-baits.png" style="--t:#8ddd9a"><span class="pic" style="aspect-ratio:1;background-image:url(08-baits.png);background-size:300% 200%;background-position:50% 0%"></span><span class="label"><small>绿</small>玉米饵</span><span class="note">3 金币</span></button>
+<button type="button" data-file="08-baits.png" style="--t:#80c7ff"><span class="pic" style="aspect-ratio:1;background-image:url(08-baits.png);background-size:300% 200%;background-position:100% 0%"></span><span class="label"><small>蓝</small>鲜虾饵</span><span class="note">8 金币</span></button>
+<button type="button" data-file="08-baits.png" style="--t:#d7a7ff"><span class="pic" style="aspect-ratio:1;background-image:url(08-baits.png);background-size:300% 200%;background-position:0% 100%"></span><span class="label"><small>紫</small>秘制鱼饵</span><span class="note">16 金币</span></button>
+<button type="button" data-file="08-baits.png" style="--t:#ffd579"><span class="pic" style="aspect-ratio:1;background-image:url(08-baits.png);background-size:300% 200%;background-position:50% 100%"></span><span class="label"><small>金</small>黄金鱼饵</span><span class="note">30 金币</span></button>
+<button type="button" data-file="08-baits.png" style="--t:#ff8680"><span class="pic" style="aspect-ratio:1;background-image:url(08-baits.png);background-size:300% 200%;background-position:100% 100%"></span><span class="label"><small>红</small>深海精华</span><span class="note">55 金币</span></button></div>
+<h3>背包</h3><div class="grid items" style="--cols:6"><button type="button" data-file="09-bags.png" style="--t:#e8e5d9"><span class="pic" style="aspect-ratio:1;background-image:url(09-bags.png);background-size:300% 200%;background-position:0% 0%"></span><span class="label"><small>白</small>新手鱼篓</span><span class="note">4 × 4</span></button>
+<button type="button" data-file="09-bags.png" style="--t:#8ddd9a"><span class="pic" style="aspect-ratio:1;background-image:url(09-bags.png);background-size:300% 200%;background-position:50% 0%"></span><span class="label"><small>绿</small>便携鱼篓</span><span class="note">6 × 6</span></button>
+<button type="button" data-file="09-bags.png" style="--t:#80c7ff"><span class="pic" style="aspect-ratio:1;background-image:url(09-bags.png);background-size:300% 200%;background-position:100% 0%"></span><span class="label"><small>蓝</small>专业鱼箱</span><span class="note">8 × 8</span></button>
+<button type="button" data-file="09-bags.png" style="--t:#d7a7ff"><span class="pic" style="aspect-ratio:1;background-image:url(09-bags.png);background-size:300% 200%;background-position:0% 100%"></span><span class="label"><small>紫</small>大型保鲜箱</span><span class="note">10 × 10</span></button>
+<button type="button" data-file="09-bags.png" style="--t:#ffd579"><span class="pic" style="aspect-ratio:496/512;background-image:url(09-bags.png);background-size:309.6774193548387% 200%;background-position:49.23076923076923% 100%"></span><span class="label"><small>金</small>深海储存箱</span><span class="note">12 × 12</span></button>
+<button type="button" data-file="09-bags.png" style="--t:#ff8680"><span class="pic" style="aspect-ratio:528/512;background-image:url(09-bags.png);background-size:290.90909090909093% 200%;background-position:100% 100%"></span><span class="label"><small>红</small>海神储存箱</span><span class="note">14 × 14</span></button></div>
+</main>
+<footer>概念预览 · 数值与界面以最终实现为准 <a href="prompts.md">生成提示词</a></footer>
+<dialog aria-labelledby="detail"><div class="bar"><strong id="detail"></strong><a id="source" target="_blank" rel="noopener">查看原图</a><button id="close">关闭</button></div><div id="view"></div></dialog>
+<script>
+const box=document.querySelector('dialog')
+document.querySelectorAll('main button').forEach(button=>button.onclick=()=>{
+  const group=button.parentElement
+  const name=group.classList.contains('times')?group.previousElementSibling.textContent+' · ':''
+  box.classList.toggle('item',group.classList.contains('items'))
+  document.querySelector('#detail').textContent=name+button.querySelector('.label').textContent
+  document.querySelector('#source').href=button.dataset.file
+  document.querySelector('#view').replaceChildren(button.querySelector('.pic').cloneNode(true))
+  box.showModal()
+})
+document.querySelector('#close').onclick=()=>box.close()
+box.onclick=e=>{if(e.target===box)box.close()}
+</script></html>

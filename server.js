@@ -1,7 +1,6 @@
 const http=require('node:http'),fs=require('node:fs'),crypto=require('node:crypto'),{promisify}=require('node:util')
 const {startVote,castVote,tally,resolveVote,landingRent,standings,play,auto,utilityBill,usDiscount,rentDue,priceAt,flightInfo,maps,boardFor,defaultCash,defaultBonus,player,debtStatus,rent,phase,check,log}=require('./game')
-const expedition=require('./expedition')
-const capacities={mahjong:4,landlord:3,explore:8,fishing:8}
+const capacities={mahjong:4,landlord:3,fishing:8}
 function capacityOf(g){return capacities[g.kind]??maps[g.map].capacity}
 const dir=process.env.DATA_DIR||'data'
 fs.mkdirSync(dir,{recursive:true})
@@ -12,7 +11,9 @@ const rooms=new Map(db.prepare('SELECT * FROM rooms').all().map(r=>[r.code,JSON.
 // Restore rooms created before dice-only play.
 for(const g of rooms.values()){
  g.kind??='board'
- g.route??='dam'
+ if(g.kind==='explore'){
+  rooms.delete(g.code);run('DELETE FROM rooms WHERE code=?',g.code);continue
+ }
  g.map??='classic'
  g.network=g.map==='global'
  if(g.kind==='board'&&g.phase==='lobby'&&g.players.length>4&&g.map==='classic'){
@@ -66,6 +67,7 @@ for(const g of rooms.values()){
 }
 const cardTables=require('./tables')(db,rooms)
 const fishing=require('./fishing')(db,rooms)
+const farm=require('./farm')(db)
 const token=()=>crypto.randomBytes(32).toString('hex')
 function save(g,keepTimer=false){
  if(!keepTimer)g.rev++
@@ -74,7 +76,7 @@ function save(g,keepTimer=false){
  run('INSERT OR REPLACE INTO rooms VALUES(?,?)',g.code,JSON.stringify(g));rooms.set(g.code,g)
 }
 function lobby(code,u,players=[player(u.id,u.name,0)],startCash=defaultCash,passBonus=defaultBonus,map='classic',settings={},roundLimit=0){
- return {code,kind:'board',route:'dam',map,settings,roundLimit,host:u.id,players,passBonus,startCash,phase:'lobby',turn:0,round:1,seq:0,rev:0,plots:Array(maps[map].tiles.length).fill(null),dice:[],history:[]}
+ return {code,kind:'board',map,settings,roundLimit,host:u.id,players,passBonus,startCash,phase:'lobby',turn:0,round:1,seq:0,rev:0,plots:Array(maps[map].tiles.length).fill(null),dice:[],history:[]}
 }
 function find(id){return [...rooms.values()].find(g=>g.players.some(p=>!p.bot&&p.id===id))}
 const botNames=['小橘','阿布','桃桃','豆子','团团','可可','星星','薄荷']
@@ -89,6 +91,7 @@ function update(u,a){
  if(op==='create'||op==='join'){
  check(!g,'请先退出原房间')
  if(op==='create'){
+ check(a.kind==null||a.kind==='board'||Object.hasOwn(capacities,a.kind),'游戏不存在')
  let code;do{code=String(crypto.randomInt(100000,1000000))}while(rooms.has(code)||cardTables.has(code))
  g=lobby(code,u)
  if(typeof a.kind==='string'&&Object.hasOwn(capacities,a.kind))g.kind=a.kind
@@ -135,8 +138,8 @@ function update(u,a){
  check(g.host===u.id,'仅房主可设置')
  if(g.phase==='over'){
  check(op==='reset');let rev=g.rev
- const {kind,route}=g
- g=lobby(g.code,u,g.players.filter(p=>!p.retired).map(p=>player(p.id,p.name,p.slot,p.bot)),g.startCash,g.passBonus,g.players.filter(p=>!p.retired).length>4?'global':g.map,g.settings,g.roundLimit);g.rev=rev;g.kind=kind;g.route=route
+ const {kind}=g
+ g=lobby(g.code,u,g.players.filter(p=>!p.retired).map(p=>player(p.id,p.name,p.slot,p.bot)),g.startCash,g.passBonus,g.players.filter(p=>!p.retired).length>4?'global':g.map,g.settings,g.roundLimit);g.rev=rev;g.kind=kind
  }else if(op==='kind'){
   check(typeof a.kind==='string'&&(a.kind==='board'||Object.hasOwn(capacities,a.kind)))
   if(a.kind==='fishing')check(!g.players.some(p=>p.bot),'请先移除电脑，钓鱼只支持真人')
@@ -150,9 +153,6 @@ function update(u,a){
   }
   if(g.kind==='fishing')for(const p of g.players)delete p.ready
   g.kind=a.kind
- }else if(op==='route'){
-  check(g.kind==='explore'&&typeof a.route==='string'&&Object.hasOwn(expedition.routes,a.route))
-  g.route=a.route
  }else if(op==='map'){
  check(g.kind==='board')
  check(typeof a.map==='string'&&Object.hasOwn(maps,a.map),'无效地图')
@@ -181,11 +181,6 @@ function update(u,a){
  }
  else if(op==='start'){
  if(g.kind==='mahjong'||g.kind==='landlord')return cardTables.startFromLobby(g)
- if(g.kind==='explore'){
-  g.startRev=g.rev+1
-  expedition.start(g)
-  return save(g)
- }
  check(g.players.length>=2&&g.players.length<=maps[g.map].capacity,'邀请好友或添加电脑后开始')
  for(const p of g.players)p.money=g.startCash
  g.startRev=g.rev+1
@@ -193,8 +188,7 @@ function update(u,a){
  phase(g,'roll');log(g,'每人获得 '+g.startCash.toLocaleString('zh-CN')+' 金币')
  }
  else check(false)
- }else if(g.phase==='explore')expedition.act(g,u.id,a)
- else play(g,u.id,a)
+ }else play(g,u.id,a)
  }
  if(g.phase==='lobby')for(const p of g.players)p.money=g.startCash
  save(g)
@@ -230,18 +224,21 @@ setInterval(()=>{
  if(g.vote){if(resolveVote(g))save(g);continue}
  const current=g.players[g.turn]
  const due=Date.now()>=g.until||((current?.bot||current?.managed)&&Date.now()>=g.botAt)
- if(g.phase==='explore'&&due){
-  expedition.auto(g);save(g);continue
- }
  if(['roll','fork','buy','flight','end'].includes(g.phase)&&due){auto(g);save(g)}
  }
 },300).unref()
 setInterval(()=>{rates.clear();run('DELETE FROM sessions WHERE expires<?',Date.now())},60000).unref()
-const assets={'/islands.css':'islands.css','/':'index.html','/app.js':'app.js','/style.css':'style.css','/world.svg':'world.svg','/art.js':'art.js','/tabletop':'tabletop.html','/tabletop.css':'tabletop.css','/tabletop.js':'tabletop.js','/tabletop-ui.js':'tabletop-ui.js','/table-online.js':'table-online.js','/hub.js':'hub.js','/hub.css':'hub.css'}
+const assets={'/islands.css':'islands.css','/':'index.html','/app.js':'app.js','/style.css':'style.css','/theme.css':'theme.css','/world.svg':'world.svg','/art.js':'art.js','/tabletop':'tabletop.html','/tabletop.css':'tabletop.css','/tabletop.js':'tabletop.js','/tabletop-ui.js':'tabletop-ui.js','/table-online.js':'table-online.js','/hub.js':'hub.js','/hub.css':'hub.css'}
 http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
  let path=req.url.split('?')[0]
+ if(path==='/farm'||/^\/farm\/(?:client\.js|style\.css|cover\.png|map\.png)$/.test(path)){
+  const file=path==='/farm'?'/farm/index.html':path
+  res.setHeader('Content-Type',({html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',png:'image/png'})[file.split('.').pop()])
+  if(file.endsWith('.png'))res.setHeader('Cache-Control','public,max-age=86400')
+  return fs.createReadStream(__dirname+'/public'+file).on('error',()=>{res.statusCode=404;res.end()}).pipe(res)
+ }
  if(path==='/fishing'||/^\/fishing\/(?:rules\.js|style\.css|audio\.js|client\.js|(?:angler|friends|pier|market|site[0-7]|fish[0-2]|bags|bait|rods)\.png)$/.test(path)){
   const file=path==='/fishing'?'/fishing/index.html':path
   res.setHeader('Content-Type',({html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',png:'image/png'})[file.split('.').pop()])
@@ -252,13 +249,13 @@ http.createServer(async(req,res)=>{
  res.setHeader('Content-Type','image/svg+xml');res.setHeader('Cache-Control','public,max-age=86400')
  return res.end(fs.readFileSync(__dirname+'/public'+path))
  }
- if(path==='/islands.png'){
+ if(path==='/islands.png'||path==='/game-covers.png'){
   res.setHeader('Cache-Control','public,max-age=86400')
   res.setHeader('Content-Type','image/png')
-  return fs.createReadStream(__dirname+'/public/islands.png').on('error',()=>{res.statusCode=404;res.end()}).pipe(res)
+  return fs.createReadStream(__dirname+'/public'+path).on('error',()=>{res.statusCode=404;res.end()}).pipe(res)
  }
  if(Object.hasOwn(assets,path)){
- res.setHeader('Content-Type',({'/islands.css':'text/css','/':'text/html','/style.css':'text/css','/tabletop':'text/html','/tabletop.css':'text/css','/hub.css':'text/css','/world.svg':'image/svg+xml'}[path]||'text/javascript')+'; charset=utf-8')
+ res.setHeader('Content-Type',({'/islands.css':'text/css','/':'text/html','/style.css':'text/css','/theme.css':'text/css','/tabletop':'text/html','/tabletop.css':'text/css','/hub.css':'text/css','/world.svg':'image/svg+xml'}[path]||'text/javascript')+'; charset=utf-8')
  return res.end(fs.readFileSync(__dirname+'/public/'+assets[path]))
  }
  if(path==='/favicon.ico'){res.writeHead(204);return res.end()}
@@ -288,12 +285,16 @@ http.createServer(async(req,res)=>{
   if(room&&room.kind!=='fishing')return res.end('{"returnHub":true}')
   return res.end(JSON.stringify(fishing.action(u,room,a)))
  }
+ else if(a.op==='farm'){
+  check(u,'请先登录')
+  return res.end(JSON.stringify(farm.request(u,a)))
+ }
  else if(a.op!=='state'&&!a.table){check(u,'请先登录');update(u,a)}
  if(a.table){
   const op=['login','register','logout'].includes(a.op)?'state':a.op
   if(op!=='state')check(u,'请先登录')
   return res.end(JSON.stringify({user:u,room:cardTables.request(u,{...a,op})}))
  }
- res.end(JSON.stringify({...state(u),...(a.init?{routes:expedition.routes,maps,tiles:maps.classic.tiles}:{})}))
+ res.end(JSON.stringify({...state(u),...(a.init?{maps,tiles:maps.classic.tiles}:{})}))
  }catch(e){res.end(JSON.stringify({error:/[\u4e00-\u9fff]/.test(e.message)?e.message:'请求失败'}))}
 }).listen(Number(process.env.PORT||3080),process.env.HOST||'0.0.0.0',()=>console.log('环球大富翁监听 '+(process.env.HOST||'0.0.0.0')+':'+(process.env.PORT||3080)))

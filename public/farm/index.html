@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>星露谷 · 摸鱼游戏厅</title>
+ <link rel="stylesheet" href="/theme.css">
+ <link rel="stylesheet" href="/farm/style.css">
+</head>
+<body class="farmApp">
+ <header class="farmHeader">
+  <a class="farmBrand" href="/">摸鱼游戏厅</a>
+  <div class="farmTitle"><h1>星露谷</h1><small>个人农场</small></div>
+  <div class="headerRight"><span id="account">连接中</span><a class="back" href="/">返回大厅</a></div>
+ </header>
+ <main class="farmShell" hidden>
+  <section class="statusBar" aria-label="农场状态">
+   <div class="stat date"><small>农场历法</small><b id="date"></b></div>
+   <div class="stat"><small>今日天气</small><b id="weather"></b></div>
+   <div class="stat cash"><small>存款</small><b id="gold"></b></div>
+   <div class="stat energy"><small>体力 <b id="energyText"></b></small><div class="energyTrack"><i id="energyFill"></i></div></div>
+   <div class="stat level"><small>农耕等级</small><b id="level"></b></div>
+  </section>
+  <div class="workspace">
+   <section class="farmMap">
+    <div class="mapHeader"><div><h2>晨雾农庄</h2><small>选择农具，再点击田地操作</small></div><div class="mapActions"><button id="zoom" type="button" class="secondary">放大地图</button><button id="quickSleep" type="button" class="secondary">下一天</button></div></div>
+    <div class="mapViewport" id="mapViewport"><canvas id="world" width="480" height="336" tabindex="0" role="img" aria-label="原创像素农场，使用方向键移动选择框，空格使用工具；点击农田也可以操作"></canvas></div>
+    <div class="tileStatus"><span id="tileInfo">田地</span><select id="seedSelect" aria-label="选择播种作物" hidden></select><span class="keyboardHint">方向键 / WASD 移动 · 空格操作</span></div>
+    <div class="toolbar" id="tools" aria-label="农具选择"></div>
+   </section>
+   <aside class="farmPanel">
+    <div class="panelTabs" id="tabs" aria-label="农场菜单">
+     <button data-tab="farm" aria-pressed="true">今日农事</button><button data-tab="shop">种子商店</button>
+     <button data-tab="bag">仓库出售</button><button data-tab="coop">鸡舍</button>
+    </div>
+    <div id="panel"></div>
+    <div class="restPanel">
+     <button class="primary sleep" id="sleep">休息 · 下一天</button>
+     <small>作物在浇水后度过一天才会继续生长。</small>
+    </div>
+   </aside>
+  </div>
+ </main>
+ <div id="loading" class="loading"><h2>正在打开个人农场…</h2><p>你的农场进度将自动保存。</p></div>
+ <div id="toast" role="status" aria-live="polite"></div>
+ <script src="/farm/client.js"></script>
+</body>
+</html>

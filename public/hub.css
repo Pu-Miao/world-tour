@@ -7,29 +7,116 @@
 .gameChoice.board{background:linear-gradient(130deg,#0085b9,#154c99)}
 .gameChoice.mahjong{background:linear-gradient(130deg,#12816f,#094634)}
 .gameChoice.landlord{background:linear-gradient(130deg,#7755bf,#383588)}
-.gameChoice.explore{background:linear-gradient(130deg,#af5a21,#593930)}
 .gameChoice span{font-size:37px}.gameChoice b{font-size:22px}.gameChoice small{color:#fff;font-weight:400}
 .gameChoice[aria-pressed=true]{border-color:#ffd163;box-shadow:0 0 0 2px #d5952d}
 #hub button:disabled{opacity:1}
-.routes,.moves{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
-.routes button,.moves button{flex:1;white-space:nowrap}
-.routes button[aria-pressed=true]{background:#15516f;color:white}
 .brief{padding:15px;background:#ffedc7;border-radius:12px;font-weight:bold}
-.exploring #hub{background:#163539;color:#ebf6ea;box-shadow:0 8px #092328}
-.exploring #hub p,.exploring .recent{color:#c7ded8}
-.exploring .brief{background:#275354;color:#ffda8d}
-.exploring #seconds:after{content:" 秒"}
-.exploring #hub .row span{flex:none}
 @media(max-width:970px){.hall main{flex-direction:column}.hall #hub{max-width:520px}.gameChoice{min-height:110px;padding:10px;gap:2px}.gameChoice b{font-size:17px}.gameChoice span{font-size:26px}.gameChoice small{font-size:11px}.choiceGrid{gap:9px}.hall #hub h2{font-size:22px;margin-bottom:12px}.hall .brand{white-space:nowrap}}
 
-.moves button small{display:block;color:inherit;font-size:12px}
-.exploring details{margin-bottom:10px}
-.exploring summary{cursor:pointer;color:#ffda8d}
-.exploring details p{margin:4px 0}
 
 .islandPreview{display:block;width:100%;border-radius:14px;margin:12px 0}
-.gameChoice.fishing{grid-column:1/-1;position:relative;min-height:116px;align-content:center;isolation:isolate;overflow:hidden;background:#123e47;text-shadow:0 2px 3px #071d29}
-.gameChoice.fishing:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#042936e6,transparent 76%),url(/fishing/site0.png) 0 78%/200% auto}
-.gameChoice.fishing span{position:absolute;right:7%;bottom:-6px;width:108px;height:108px;background:url(/fishing/angler.png) center/contain no-repeat;transform:scaleX(-1)}
 .campLink{color:#0a6262;font-weight:bold;text-underline-offset:4px}
-@media(max-width:520px){.gameChoice.fishing{min-height:90px}.gameChoice.fishing span{width:80px;height:80px;right:4%}}
+/* Game hall */
+.hallNav,.hallProfile{display:none}
+.hall{
+ --hall-bg:#101b27;--hall-panel:#122634;--hall-gold:#f1d39a;--hall-muted:#aabcc7;
+ background:radial-gradient(ellipse at 38% 12%,#172a38 0,transparent 54%),linear-gradient(145deg,#101925,#0d2734);
+ color:#e8eff2
+}
+.hall:before{display:none}
+.hall header{background:#142230;box-shadow:none;border-bottom:1px solid #89764e}
+.hall nav{width:100%;padding:0 32px;height:76px;gap:16px}
+.hall .brand,.hall .brand span{color:var(--hall-gold);font-family:"Microsoft YaHei",sans-serif;letter-spacing:1px}
+.hall .brand{font-size:28px;white-space:nowrap}
+.hall .logo{width:45px;transform:none}
+.hall .tools{gap:12px;justify-content:flex-end}
+.hall .tools button,.hall .tabletopLink{background:#213646;color:#dbe5ee;border:1px solid #38505d;box-shadow:none}
+.hall #online{color:#dce9ed;margin:0}
+.hall .hallProfile:not([hidden]){display:flex;gap:9px;align-items:center;padding-left:15px;border-left:1px solid #3c5362}
+.hallAvatar{width:40px;height:40px;flex:none;border-radius:50%;border:2px solid #cba96f;overflow:hidden}
+.hallAvatar svg{width:100%;height:100%;display:block}
+.hall .hallNav{position:absolute;top:76px;left:0;display:flex;flex-direction:column;width:188px;min-height:calc(100vh - 76px);padding-top:48px;border-right:1px solid #2d4757;background:linear-gradient(180deg,#122230,#0d2130)}
+.hallNav a{display:flex;align-items:center;gap:12px;padding:18px 18px;color:#cbd8de;text-decoration:none;font-size:17px;font-weight:600;white-space:nowrap}
+.hallNav a span{font-size:23px;width:28px;text-align:center;line-height:1}
+.hallNav a:hover,.hall:not(.roomLobby) .hallNavGames,.hall.roomLobby .hallNavRoom{color:#f4d591;background:linear-gradient(95deg,#554c3c77,#9b784455);border-right:2px solid #ddba6a}
+.hall main{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,305px);align-items:start;gap:22px;width:auto;min-height:calc(100vh - 76px);margin:0 0 0 188px;padding:33px clamp(18px,2.4vw,36px)}
+.hall #hub{width:100%;max-width:none;padding:0;background:none;box-shadow:none;border-radius:0}
+.hall #hub h2{font-size:clamp(28px,3vw,40px);color:var(--hall-gold);font-weight:800;margin:0 0 23px;letter-spacing:1px}
+.hall #hub h2:after,.hall #panel h2:after{content:"";display:block;width:85px;height:2px;margin-top:11px;background:linear-gradient(90deg,#f1cd79 55%,transparent)}
+.hall .choiceGrid{gap:16px;margin-bottom:20px}
+.hall .gameChoice{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-height:0;aspect-ratio:1.86;border:1px solid #c49a57;border-radius:12px;padding:15px 15px 13px;background-color:#263c42;background-image:linear-gradient(15deg,#17232be8,transparent 80%);box-shadow:none;text-align:left;color:#fff;transition:box-shadow .2s,transform .2s,border-color .2s}
+.hall .gameChoice:before{content:"";position:absolute;inset:0;z-index:-2;background-image:url('/game-covers.png');background-size:200% 300%;background-repeat:no-repeat;transition:opacity .2s}
+.hall .gameChoice:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#0a1823ef 0,#0a1823a8 25%,transparent 74%)}
+.hall .gameChoice.mahjong:before{background-position:100% 0}
+.hall .gameChoice.landlord:before{background-position:0 50%}
+.hall .gameChoice:is(.fish,.fishing){grid-column:auto}
+.hall .gameChoice:is(.fish,.fishing):before{background-position:0 100%}
+.hall:not(.roomLobby) .gameChoice.farm{grid-column:1/-1;aspect-ratio:3.6}
+.hall .gameChoice.farm:before{background-image:url('/farm/cover.png');background-size:cover;background-position:center 55%}
+.hall .gameChoice[aria-pressed=true]{border-color:#f4d58b;box-shadow:0 0 0 2px #dfb35b}
+.hall .gameChoice:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 8px 24px #0007,0 0 0 1px #e4bd7b;filter:none}
+.hall .gameChoice:not(:disabled):focus-visible{outline:3px solid #88cee6;outline-offset:3px}
+.hall .gameCoverCopy{min-width:0}
+.hall .gameChoice b{display:block;font-weight:800;font-size:clamp(18px,2.2vw,31px);color:#f9e0a9;text-shadow:0 2px 7px #000b;line-height:1.25;white-space:nowrap}
+.hall .gameChoice small{display:block;color:#f3f5f4;font-size:clamp(12px,1.1vw,15px);line-height:1.4;white-space:nowrap;margin-top:5px}
+.hall .gameChoice small span{display:none}
+.hall .gameCoverAction{flex:none;font-size:13px;font-weight:800;white-space:nowrap;color:#182531;background:linear-gradient(#f5d78e,#cb9841);border:1px solid #fce4a0;border-radius:7px;padding:7px 10px;box-shadow:0 2px 5px #07131b77}
+.hall .gameChoice:disabled .gameCoverAction{display:none}
+.hall #panel{width:100%;min-height:370px;margin-top:69px;padding:23px;text-align:left;border:1px solid #3d7883;border-radius:12px;box-shadow:none;background:linear-gradient(145deg,#142332,#102e39);color:#edf3f5}
+.hall #panel h2,.hall #panel h1{font-size:26px;color:var(--hall-gold);margin:0 0 18px}
+.hall p,.hall small,.hall label{color:var(--hall-muted)}
+.hall #panel .faces{display:none}
+.hall #panel .primary{background:linear-gradient(#f7d781,#ce963d);border:1px solid #ffe1a1;border-radius:9px;color:#18222a;text-shadow:none;box-shadow:none;padding:16px 8px;margin:10px 0 18px}
+.hall #panel input,.hall #panel textarea,.hall #panel select{background:#132631;border:1px solid #517384;color:#e4eff3;border-radius:8px}
+.hall #panel input::placeholder{color:#9db0bf}
+.hall .hallJoin{padding-top:22px;border-top:1px solid #41616e;margin-top:19px}
+.hall .hallJoin button,.hall #panel [data-op=join]{color:white;background:linear-gradient(#3889ad,#175573);border:1px solid #62a7c9;border-radius:8px;padding:15px}
+.hall #panel .tabs{background:#0e1e29;border:1px solid #314a58}
+.hall #panel .tabs .selected{color:#f0d49a;background:#294151;box-shadow:none}
+.hall #panel .person{background:#1c3442;color:#ecf4f5;border-color:#355160}
+.hall #panel .code{color:#e6c276}
+.hall #panel .empty,.hall #panel button:not(.primary):not(.selected):not([data-op=join]){background:#203846;color:#cde4ee;border:1px solid #406372}
+.hall #panel .text{border:none!important;background:transparent!important}
+.hall #panel a{color:#8cd0ec}
+.hall .campLink{color:#91d8e0}
+.hall #hub .routes,.hall #hub .mapChoice{margin-top:14px}
+.hall #hub :is(.routes,.mapChoice) button{background:#203a49;color:#d8e8ed;border:1px solid #44606e}
+.hall #hub :is(.routes button[aria-pressed=true],.mapChoice button.chosen){background:#71572d;color:#fff1cb;border-color:#e4b660}
+.hall #hub h3{color:#f1d39a;margin-top:22px}
+@media(min-width:1200px){.hall #panel{min-height:calc(100vh - 196px)}}
+@media(max-width:1100px){
+ .hall .hallNav{width:145px}
+ .hallNav a{font-size:15px;padding:15px 12px;gap:6px}
+ .hall main{margin-left:145px;grid-template-columns:minmax(0,1fr) minmax(225px,270px);gap:16px;padding:25px 18px}
+ .hall .gameChoice{padding:12px 10px;aspect-ratio:1.65}
+ .hall .gameCoverAction{padding:5px 6px;font-size:11px}
+ .hall nav{padding:0 18px}
+}
+@media(max-width:850px){
+ .hall nav{height:64px;padding:0 15px}
+ .hall .brand{font-size:21px;letter-spacing:0}
+ .hall .logo{width:34px}
+ .hall .tools{gap:6px}
+ .hall .hallProfile:not([hidden]){padding:0;border:0}
+ .hall .hallAvatar{width:29px;height:29px}
+ .hall #hallName{max-width:75px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+ .hall .tabletopLink{display:none}
+ .hall .hallNav{position:static;width:auto;min-height:0;flex-direction:row;padding:0;border-right:0;border-bottom:1px solid #304b5a;justify-content:center}
+ .hallNav a{justify-content:center;flex:1;max-width:240px;padding:11px 8px;border-right:0!important}
+ .hall:not(.roomLobby) .hallNavGames,.hall.roomLobby .hallNavRoom{border-bottom:2px solid #ddba6a}
+ .hall main{display:flex;flex-direction:column;width:100%;margin:0;padding:22px 14px;gap:18px}
+ .hall #hub,.hall #panel{max-width:600px;width:100%;margin:0}
+ .hall #panel{min-height:0;padding:20px}
+ .hall #hub h2{font-size:28px;margin-bottom:15px}
+ .hall .gameChoice{aspect-ratio:1.55;padding:9px;align-items:flex-end}
+ .hall .choiceGrid{gap:10px}
+ .hall .gameChoice b{font-size:clamp(16px,3.6vw,24px)}
+ .hall .gameChoice small{font-size:12px}
+ .hall .gameCoverAction{font-size:10px;padding:4px 6px}
+}
+@media(max-width:400px){
+ .hall:not(.roomLobby) .gameChoice.farm{aspect-ratio:2.8}
+ .hall .gameChoice{flex-direction:column;align-items:flex-start;justify-content:flex-end;aspect-ratio:1.24;gap:4px}
+ .hall #hallName{display:none}
+ .hall .brand{font-size:19px}
+}

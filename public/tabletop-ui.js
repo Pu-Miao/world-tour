@@ -9,8 +9,8 @@ let game, timer;
 const selected = new Set();
 const practiceScores = Array(mahjong?4:3).fill(0);
 const signed = n=>n>0?'+'+n:String(n);
-document.querySelector(mahjong ? '#mahjongLink' : '#landlordLink').setAttribute('aria-current', 'page');
 document.querySelector('#title').textContent = mahjong ? '四人麻将' : '三人斗地主';
+document.querySelector('#tableGameName').textContent = mahjong ? '四人麻将' : '三人斗地主';
 document.querySelector('#rules').textContent = mahjong
   ? '无花牌，东家先摸。只有下家可以吃，胡优先于碰和杠，碰和杠优先于吃。同级抢牌由离出牌者最近的座位优先。支持四组一对、七对、自摸和点炮。杠后补牌，牌墙摸完流局。本桌简化计番，基础胡 1 番，自摸、门前清及每杠各加 1 番，七对、碰碰胡、混一色各加 2 番，清一色加 3 番，字一色加 5 番。1 番为 1 分，每加 1 番翻倍。自摸三家各付一份，点炮由放炮者付一份，流局 0 分。'
   : '使用含大小王的一副牌，三人各发 17 张，剩三张给地主。依次叫 1–3 分，可不叫。地主先出，相同牌型比点数，炸弹与王炸可压普通牌。两人都不出则由上次出牌者重新领出。任一方先出完即获胜，从叫分起算，每个炸弹或王炸翻倍。农民每人按最终倍数赢或输一份，地主承担两份。';
@@ -35,7 +35,6 @@ const audioToggle=document.querySelector('#audioToggle')
 let audioContext, soundOn=true
 document.body.className=mahjong?'jade':'indigo'
 document.querySelector('.eyebrow').textContent=localMode?'单机练习':'好友牌桌'
-if(localMode)document.querySelectorAll('nav a').forEach(a=>a.href+='&local=1')
 function note(freq,volume=.06){
  if(!soundOn||!audioContext)return
  const osc=audioContext.createOscillator(),gain=audioContext.createGain()
@@ -187,7 +186,7 @@ function renderTable(g,me,name,send){
   const bottom=g.bottom.length?g.bottom.map(c=>token(c,'card')).join(''):'<i class="back"></i>'.repeat(3)
   const last=g.last
   const played=last?'<strong>'+name(last.seat)+' · '+T.typeNames[last.combo.type]+'</strong><div class="spread">'+[...last.cards].sort((a,b)=>b-a).map(c=>token(c,'card')).join('')+'</div>':'<strong>'+turn+'</strong>'
-  table.insertAdjacentHTML('beforeend','<div class="bottom">'+bottom+'<b>'+(g.phase==='bid'?'叫分 '+g.bid:'× '+g.multiplier)+'</b></div><div class="center">'+played+'</div>')
+  table.insertAdjacentHTML('beforeend','<div class="bottom"><span class="bottomLabel">底牌</span>'+bottom+'<b class="multiplier">'+(g.phase==='bid'?'当前叫分 '+g.bid:'倍率 × '+g.multiplier)+'</b></div><div class="center">'+played+'</div>')
   cardControls(g,mine,send)
  }
  for(const river of table.querySelectorAll('.river'))river.scrollTop=river.scrollHeight

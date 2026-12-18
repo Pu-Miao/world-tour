@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),panel=$('#panel'),modal=$('dialog')
 let maps,mapId,tiles,user,g,me,mode='login',busy=false,loaded=false,toastId,sound=true,audio,last='',invite=new URLSearchParams(location.search).get('room')||''
 if(!/^\d{6}$/.test(invite))invite=''
-$('.logo').innerHTML=die(5)
+$('.logo').innerHTML=svg('<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 29c12-20 33-20 46-6-6 15-18 23-31 19" stroke="#f0ce8e" stroke-width="3"/><path d="M3 37c12-8 21-4 32 2 9 5 16 7 25 0M5 46c10-7 18-5 28 0 10 5 19 6 27 0" stroke="#56a5b0" stroke-width="4"/><circle cx="45" cy="22" r="2.5" fill="#f0ce8e" stroke="none"/></g>')
 function tone(freq=600){
  if(!sound||!audio)return
  let o=audio.createOscillator(),v=audio.createGain()
@@ -200,11 +200,21 @@ function manageButton(){
 }
 function render(){
  const message=$('#message')
+ message.classList.remove('rollingTurn')
  if(message.parentElement!==$('#center'))$('#center').append(message)
  showHub();$('#exit').hidden=!user||!!g;panel.className=''
+ $('#hallBack').hidden=!g||g.phase==='lobby'
+ document.body.classList.toggle('hasPlayer',!!user)
+ $('.hallProfile').hidden=!user
+ $('#hallName').textContent=user?.name||''
+ $('.hallAvatar').innerHTML=user?avatar(g?.players.find(p=>p.id===user.id)?.slot??0):''
  if(!user)return auth()
  if(!g){
- panel.innerHTML='<div class="faces">'+avatar(3)+avatar(0)+avatar(1)+'</div><h2>你好，'+user.name+'</h2><p>'+games[preferred][0]+' · '+games[preferred][1]+'</p>'+(cardRoom?'<p><a href="/tabletop?game='+cardRoom.kind+'">返回牌桌 '+cardRoom.code+'</a></p>':'')+btn('create','创建房间','primary')+'<p>或加入好友的房间</p>'+row('<input id="code" maxlength="6" inputmode="numeric" placeholder="6 位房间号" value="'+invite+'">'+btn('join','加入'))
+ if(preferred==='farm'){
+  panel.innerHTML='<h2>个人农场</h2><p>星露谷 · 四季种植与养殖。每个账号拥有自己的农场，进度自动保存。</p>'+btn('create','进入农场 ›','primary')+'<p>使用同一账号登录可继续经营。</p>'
+  return
+ }
+ panel.innerHTML='<h2>快速组队</h2><p>已选择 '+games[preferred][0]+' · '+games[preferred][1]+'</p>'+(cardRoom?'<p><a href="/tabletop?game='+cardRoom.kind+'">返回牌桌 '+cardRoom.code+'</a></p>':'')+btn('create','＋ 创建房间','primary')+'<div class="hallJoin"><label for="code">加入好友的房间</label><input id="code" maxlength="6" inputmode="numeric" placeholder="请输入房间号" value="'+invite+'">'+btn('join','加入房间 ›','full')+'</div>'
  return
  }
  let host=g.host===user.id,people=roster(g.players),leave=btn('confirmLeave','离开房间','text')
@@ -228,7 +238,6 @@ function render(){
  link.onclick=()=>link.select()
  return
  }
- if(g.kind==='explore')return exploreView(host,leave)
  paint()
  panel.className='game'
  if(g.phase==='over'){
@@ -262,12 +271,12 @@ function render(){
  }else if(!rolling&&mine)action=btn('end',cur.insolvent?'破产清算':'结束回合','endTurn')
  if(g.phase==='end'&&cur.insolvent)text+='<div class="bankrupt">欠款 '+Math.abs(cur.money).toLocaleString()+' · 破产清算</div>'
  $('#message').innerHTML='<div class="turnBody">'+face+'<div class="turnText"><b>'+heading+'</b><div>'+text+'</div></div></div>'+action
+ $('#message').classList.toggle('rollingTurn',rolling&&!g.vote)
  if(g.vote)showVote(g.vote)
 
  panel.innerHTML=row('<b>'+maps[mapId].name+' · 第 '+g.round+(g.roundLimit?' / '+g.roundLimit:'')+' 轮</b><small>房间 '+g.code+'</small>')+people+'<h3>'+(g.vote?'回合暂停':who)+' · <span id="seconds">'+g.remaining+'</span>s</h3>'+'<div class="ledger">'+row('现金<strong>'+me.money.toLocaleString()+'</strong>')+row('地产投入<strong>'+(me.worth-me.money).toLocaleString()+'</strong>')+(me.out?'':row('负债上限<strong>'+me.debtLimit.toLocaleString()+'</strong>'))+utilityPreview()+row('<b>净资产</b><strong>'+me.worth.toLocaleString()+'</strong>')+(me.money<0&&!me.out?'<div class="debtNote">'+(me.insolvent?'已触发破产清算':'剩余负债额度 '+(me.debtLimit+me.money).toLocaleString())+'</div>':'')+'</div>'+'<div class="recent">'+g.history.slice(0,3).map(s=>'<div class="log">'+s+'</div>').join('')+'</div>'+row((mapId==='global'?btn('atlas','国家图鉴','text'):'')+btn('logs','对局记录','text')+leave)
  panel.insertAdjacentHTML('afterbegin',manageButton())
  if(mapId==='global'){
-  if(!g.vote)panel.prepend($('#message'))
   panel.insertAdjacentHTML('afterbegin',row(btn('zoom',$('#islandSurface').classList.contains('zoomed')?'缩小地图':'放大地图','mapZoom')+btn('labels',$('#islandSurface').classList.contains('scenic')?'显示地名':'隐藏地名','mapZoom')))
  }
  if(host&&!g.vote)panel.insertAdjacentHTML('beforeend',btn('startVote','结束游戏','finishVote full'))
@@ -422,14 +431,17 @@ document.addEventListener('click',async e=>{
   return
  }
  if(op==='chooseGame'){
+  if(g&&b.dataset.kind==='farm')return
   if(g)return api('kind',{kind:b.dataset.kind})
   preferred=b.dataset.kind
   showHub()
   if(user)render()
   return
  }
- if(op==='create')return api('create',{kind:preferred})
- if(op==='route')return api('route',{route:b.dataset.route})
+ if(op==='create'){
+  if(preferred==='farm'){location.href='/farm';return}
+  return api('create',{kind:preferred})
+ }
  if(op==='labels'){
   const hidden=$('#islandSurface').classList.toggle('scenic')
   b.textContent=hidden?'显示地名':'隐藏地名'
@@ -443,7 +455,6 @@ document.addEventListener('click',async e=>{
   return
  }
  if(op==='branch')return api('branch',{to:Number(b.dataset.to),rev:g.rev})
- if(op==='walk')return api('walk',{to:Number(b.dataset.to)})
  if(op==='map')return api('map',{map:b.dataset.map})
  if(op.endsWith('Tab')){mode=op.slice(0,-3);let name=$('input').value;auth();$('input').value=name;return}
  if(op==='editRounds'){
@@ -498,7 +509,7 @@ async function api(op='state',extra={}){
  let data=await r.json()
  $('#online').textContent='已连接';$('#online').className=''
  if(data.error)return toast(data.error)
- if(!loaded){maps=data.maps;routes=data.routes;loaded=true}
+ if(!loaded){maps=data.maps;loaded=true}
  cardRoom=data.cardRoom
  if(cardRoom&&g&&g.code===cardRoom.code){
   location.assign('/tabletop?game='+cardRoom.kind)

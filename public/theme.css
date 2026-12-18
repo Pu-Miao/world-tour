@@ -1,0 +1,163 @@
+:root{
+ --club-bg:#101b27;--club-surface:#142b39;--club-surface-2:#1c3847;
+ --club-text:#ecf1f3;--club-muted:#a9bdc9;--club-gold:#f1d39a;
+ --club-border:#42616d;--club-gold-border:#bc9659;
+ --club-primary:linear-gradient(#f6d789,#d29d48);
+ --club-fish:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 54'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 29c12-20 33-20 46-6-6 15-18 23-31 19' stroke='%23f0ce8e' stroke-width='3'/%3E%3Cpath d='M3 37c12-8 21-4 32 2 9 5 16 7 25 0M5 46c10-7 18-5 28 0 10 5 19 6 27 0' stroke='%2356a5b0' stroke-width='4'/%3E%3Ccircle cx='45' cy='22' r='2.5' fill='%23f0ce8e' stroke='none'/%3E%3C/g%3E%3C/svg%3E")
+}
+/* The same wordmark, header and gold/blue controls on every game page. */
+.tabletopShell .wordmark,.fishingShell .wordmark{
+ display:inline-flex;align-items:center;gap:7px;color:var(--club-gold);
+ font:800 clamp(17px,2vw,26px)/1.2 "Microsoft YaHei",sans-serif;
+ text-decoration:none;white-space:nowrap;letter-spacing:.3px
+}
+.wordmark:before{content:"";display:block;width:43px;height:39px;background:var(--club-fish) center/contain no-repeat;flex:none}
+.tabletopShell .wordmark span,.fishingShell .wordmark span{color:inherit;margin-left:-7px}
+.boardApp:not(.hall){color:var(--club-text);background:radial-gradient(ellipse at 38% 14%,#1e3442,transparent 64%),linear-gradient(145deg,#101925,#0d2734)}
+.boardApp:not(.hall):before{display:none}
+.boardApp:not(.hall) header,.tabletopShell header{background:#142230;border-bottom:1px solid #89764e;box-shadow:none}
+.boardApp:not(.hall) nav{width:100%;max-width:none;height:76px;padding:0 32px;gap:16px}
+.boardApp:not(.hall) .brand,.boardApp:not(.hall) .brand span{color:var(--club-gold);letter-spacing:1px}
+.boardApp:not(.hall) .logo{transform:none}
+.boardApp:not(.hall) .tools button,.boardApp:not(.hall) .tabletopLink{background:#213646;color:#dce8ef;border:1px solid #38505d}
+.boardApp:not(.hall) .hallProfile:not([hidden]){display:flex;align-items:center;gap:9px;border-left:1px solid #3c5362;padding-left:12px}
+.boardApp:not(.hall) #online{color:#dce9ed}
+.boardApp:not(.hall) main{width:min(96%,1600px);align-items:flex-start;justify-content:center;gap:20px}
+.boardApp:not(.hall) #board{border:2px solid #b08e56;border-radius:15px;box-shadow:0 8px 30px #0006;background:#163846}
+.boardApp:not(.hall) #panel{color:var(--club-text);border:1px solid #477581;border-radius:13px;background:linear-gradient(145deg,#142534,#102d37);box-shadow:0 8px 24px #0003;text-align:left;padding:16px}
+.boardApp:not(.hall) #panel h2,.boardApp:not(.hall) #panel h3{color:var(--club-gold);font-weight:800}
+.boardApp:not(.hall) #panel h3{border-top:1px solid #42616d;padding-top:11px;margin-top:14px}
+.boardApp:not(.hall) #panel .person{background:#213948;color:#e8f0f3;border:1px solid #395767;border-radius:7px;padding:6px}
+.boardApp:not(.hall) #panel .person.turn{border-color:#dcb969;background:#4c432d}
+.boardApp:not(.hall) #panel .person strong,.boardApp:not(.hall) #panel .ledger strong{color:#f5d68d}
+.boardApp:not(.hall) #panel small,.boardApp:not(.hall) #panel p,.boardApp:not(.hall) #panel .recent{color:var(--club-muted)}
+.boardApp:not(.hall) #panel .ledger{background:#132734;border:1px solid #3b5966;border-radius:8px;padding:9px 11px}
+.boardApp:not(.hall) #panel .ledger .row{border-color:#33505c}
+.boardApp:not(.hall) #panel .log{border-color:#385564}
+.boardApp:not(.hall) #panel button{color:#dcebf0;background:#203a49;border:1px solid #456473;border-radius:7px}
+.boardApp:not(.hall) #panel button.primary,.boardApp:not(.hall) #panel button.managed.enabled{background:var(--club-primary);color:#182531;border-color:#f4d48d;box-shadow:none}
+.boardApp:not(.hall) #panel button.finishVote{background:#492c31;color:#ffb4a4;border-color:#8a535b}
+.boardApp:not(.hall) #panel button.text{background:transparent;border-color:transparent}
+.boardApp #message:not(:empty):not(.rollingTurn){background:#142b39f5;border:1px solid #d3b477;color:white;box-shadow:0 8px 25px #05132188;border-radius:12px}
+.boardApp #message .primary,.boardApp #message .endTurn{background:var(--club-primary);color:#19242d;border:1px solid #f4d48d;box-shadow:none;text-shadow:none}
+.boardApp dialog{color:var(--club-text);background:linear-gradient(145deg,#182f3e,#102531);border:1px solid var(--club-gold-border);box-shadow:0 16px 60px #0008;border-radius:14px}
+.boardApp dialog h2,.boardApp dialog h3{color:var(--club-gold)}
+.boardApp dialog p,.boardApp dialog small{color:var(--club-muted)}
+.boardApp dialog button{background:#263e4d;color:#e7f0f3;border:1px solid #4c6b79}
+.boardApp dialog button.primary{background:var(--club-primary);color:#19232d;border-color:#f4d48d;box-shadow:none;text-shadow:none}
+.boardApp dialog input,.boardApp dialog select{background:#132631;color:#e5eff3;border-color:#4a6571}
+.boardApp dialog .pricing th{background:#203b49;color:#f1d39a}
+.boardApp dialog .pricing th,.boardApp dialog .pricing td{border-color:#3b5966}
+.boardApp dialog .pricing .current{background:#294a41;color:#d2fbe6}
+.boardApp .rankRow{background:#203a49;color:#edf4f4;border:1px solid #3d5866}
+.boardApp .rankRow.winner{background:#5c492a;border-color:#cba95c}
+.boardApp .rankRow .place,.boardApp .rankRow strong{color:var(--club-gold)}
+.boardApp .rankRow>svg{width:28px;height:28px;max-width:28px;max-height:28px}
+.boardApp .rankRow{grid-template-columns:21px 28px minmax(0,1fr) max-content}
+.boardApp #toast{background:#243b49;border:1px solid #b89860;color:#f1d39a}
+.boardApp .seatWarning{background:#4c3828;color:#f8dfb5}
+.tabletopShell body{background:radial-gradient(ellipse at 50% 48%,#1c4444,#101d2a 78%);color:var(--club-text)}
+.tabletopShell body.indigo{background:radial-gradient(ellipse at 50% 48%,#25364e,#101d2a 78%)}
+.tabletopShell header{min-height:76px;padding:8px max(22px,3vw)}
+.tabletopShell nav [aria-current]{color:var(--club-gold);background:#614d302d;border:1px solid #8f754d;border-radius:8px}
+.tabletopShell button:not(.tile):not(.card){background:#203a49;color:#e4ecf0;border-color:#486773;border-radius:8px}
+.tabletopShell #lobby{background:linear-gradient(145deg,#172b3a,#102d37);border:1px solid #547d86;border-radius:13px;box-shadow:0 16px 35px #0004}
+.tabletopShell .playing #lobby{background:none;border:none;box-shadow:none}
+.tabletopShell .playing .table{border:2px solid #b78f50;border-radius:18px;box-shadow:inset 0 0 0 4px #153329,inset 0 0 55px #0007,0 10px 25px #0006}
+.tabletopShell .playing .table.landlord{background:repeating-linear-gradient(115deg,#ffffff03 0 1px,transparent 1px 4px),radial-gradient(ellipse at center,#34577d,#152b46)}
+.tabletopShell .playing .table.mahjong{background:repeating-linear-gradient(115deg,#ffffff03 0 1px,transparent 1px 4px),radial-gradient(ellipse at center,#23695b,#103b38)}
+.tabletopShell .table:before{border-radius:11px;border-color:#cfb87966}
+.tabletopShell .profile{background:#142c37ee;border-color:#426571;border-radius:10px}
+.tabletopShell .active .profile{border-color:#f5ce76;box-shadow:0 0 15px #e0b65e72}
+.tabletopShell #match>.console{background:linear-gradient(145deg,#132836,#11232e);border:1px solid #3a5967;border-radius:12px}
+.tabletopShell #actions button.primary,.tabletopShell button.mainAction{background:var(--club-primary);color:#1c2630;border-color:#f4d48d;box-shadow:0 3px #9a7036}
+.tabletopShell .center{color:var(--club-gold)}
+.tabletopShell .points{background:#142d39;border-color:#4d6672}
+.tabletopShell .points td,.tabletopShell .points th{border-color:#3e5d6b}
+.tabletopShell #feedback,.tabletopShell #advice{color:var(--club-gold)}
+.fishingShell{--ink:#132b37;--brass:#d5ad6f}
+.fishingShell #app{padding:clamp(12px,2vw,30px)}
+.fishingShell header{position:relative;z-index:4;min-height:68px;background:#142431f0;border:1px solid #af905e;border-radius:12px;padding:10px 16px;box-shadow:0 6px 25px #0005}
+.fishingShell .fishingBrandGroup{display:flex;align-items:center;gap:22px;min-width:0}
+.fishingShell header .plaque{background:transparent;box-shadow:none;border:0;padding:3px 0;gap:12px}
+.fishingShell header #heading{font:700 clamp(15px,2vw,22px)/1.2 "Microsoft YaHei",sans-serif;color:#f3d79a}
+.fishingShell header .cash{color:#ffe0a0}
+.fishingShell .panel,.fishingShell .plaque,.fishingShell nav button,.fishingShell .gear button,.fishingShell .exit,.fishingShell .mainAction button{border:1px solid #b69c6b;box-shadow:0 6px 24px #031a2a66;border-radius:10px;background:linear-gradient(145deg,#183442f2,#122735f5)}
+.fishingShell .panel{color:var(--club-text)}
+.fishingShell .panel h2,.fishingShell .panel h3{color:var(--club-gold)}
+.fishingShell button{background:linear-gradient(#294653,#173241);color:#e5f1f4;border:1px solid #54737c;border-radius:7px;box-shadow:0 2px 3px #00172055}
+.fishingShell button.primary,.fishingShell button.active,.fishingShell .mainAction button.primary{color:#192835;background:var(--club-primary);border:1px solid #ffe3a0;box-shadow:0 4px #9a6b36;text-shadow:none}
+.fishingShell .site.chosen{border-color:#f4d399;box-shadow:0 0 0 2px #e3b760;background:#294c49}
+.fishingShell .site{background:#152f3df0;border-color:#7d927e}
+.fishingShell .site b,.fishingShell .site span{color:#f4d7a0}
+.fishingShell dialog{background:linear-gradient(145deg,#183442,#102735);color:var(--club-text);border:1px solid #bb9b62;border-radius:14px;box-shadow:0 14px 45px #0009}
+.fishingShell dialog .title{border-color:#526b71}
+.fishingShell .news{background:#122a39de;border:1px solid #729295;color:#f4d8a0}
+@media(max-width:860px){
+ .boardApp:not(.hall) nav{height:64px;padding:0 15px}
+ .boardApp:not(.hall) .brand{font-size:20px;letter-spacing:0}
+ .boardApp:not(.hall) .tabletopLink{display:none}
+ .boardApp:not(.hall) .hallProfile:not([hidden]){padding:0;border:none}
+ .boardApp:not(.hall) #hallName{max-width:65px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .boardApp:not(.hall) main{align-items:center;width:96%;gap:15px}
+ .boardApp:not(.hall) #panel{width:100%;max-width:600px}
+ .tabletopShell header{min-height:64px;padding:8px 12px}
+ .tabletopShell .wordmark,.fishingShell .wordmark{font-size:17px}
+ .wordmark:before{width:31px;height:29px}
+ .tabletopShell nav a{padding:6px;font-size:12px}
+ .fishingShell header{flex-wrap:wrap;padding:8px 10px}
+ .fishingShell .fishingBrandGroup{gap:10px;flex-wrap:wrap}
+ .fishingShell header .plaque{font-size:12px;gap:5px}
+ .fishingShell header #heading{font-size:15px}
+}
+@media(max-width:430px){
+ .boardApp:not(.hall) #hallName{display:none}
+ .boardApp:not(.hall) .tools{gap:5px}
+ .boardApp:not(.hall) .hallAvatar{width:29px;height:29px}
+ .tabletopShell .wordmark{font-size:14px;gap:5px}
+ .tabletopShell .wordmark span{margin-left:-5px}
+ .tabletopShell .wordmark:before{width:25px;height:24px}
+ .tabletopShell header{gap:4px;padding:7px}
+ .fishingShell header>.row{gap:5px;flex-wrap:wrap}
+}
+
+/* Room settings fit beside the map and do not require scrolling past large cover tiles. */
+@media(min-width:1050px){
+ .boardApp.roomLobby .choiceGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+ .boardApp.roomLobby .gameChoice{aspect-ratio:1.48;min-height:0;padding:10px}
+ .boardApp.roomLobby .gameChoice b{font-size:clamp(15px,1.45vw,22px)}
+ .boardApp.roomLobby .gameCoverAction{display:none}
+ .boardApp.roomLobby #panel{min-height:0;position:sticky;top:16px}
+ .boardApp.roomLobby .islandPreview{width:100%;max-height:420px;object-fit:contain;background:#102731;border:1px solid #52737a}
+}
+.boardApp.roomLobby .mapChoice button{padding:15px 10px}
+.tabletopShell .tableGameName{color:var(--club-gold);font-size:20px;font-weight:800;text-align:center}
+.tabletopShell .bottom{background:#142d3de8;border:1px solid #8b7853;border-radius:10px;padding:8px 12px;gap:6px}
+.tabletopShell .bottomLabel{color:#d4e5e8;font-size:13px;margin-right:6px}
+.tabletopShell .multiplier{color:#ffe0a4;background:#634b2f;border:1px solid #ad8c54;border-radius:6px;padding:7px 10px;margin-left:6px;white-space:nowrap}
+.tabletopShell .seat0{left:50%;right:auto;transform:translateX(-50%);bottom:3%}
+.tabletopShell .seat0 .profile{min-width:150px}
+.tabletopShell #info{display:inline-block;border:1px solid #41616d;background:#172f3d;padding:7px 17px;border-radius:7px;font-size:15px}
+.tabletopShell #advice{font-weight:600}
+.tabletopShell #actions:empty{min-height:10px;margin:0}
+.tabletopShell #actions:not(:empty){margin:10px auto;gap:12px}
+.tabletopShell #actions button{min-width:100px;min-height:43px;font-size:15px}
+.tabletopShell #actions button.choice.chow{background:#8bd6b3;color:#103e31;border-color:#b0f2d0}
+.tabletopShell #actions button.choice.pung{background:#81cbea;color:#133c53;border-color:#b8e8ff}
+.tabletopShell #actions button.choice:is(.kong,.addKong){background:#f7c573;color:#633d17;border-color:#ffe5aa}
+.tabletopShell #actions button.choice.hu{background:#c74139;color:#fff4cf;border:2px solid #e9c075}
+.tabletopShell .table .finish{background:linear-gradient(145deg,#163340,#112630);border:1px solid #c9ab6e;border-radius:12px;box-shadow:0 8px 30px #0008}
+.tabletopShell .finish>b{display:block;color:#f5d48c;font-size:28px}
+@media(min-width:761px){
+ .tabletopShell .playing .table{height:clamp(340px,49vh,530px);min-height:0}
+}
+@media(max-width:760px){
+ .tabletopShell .tableGameName{font-size:14px}
+ .tabletopShell .seat0 .profile{min-width:0}
+ .tabletopShell .bottom{padding:4px 6px;gap:3px}
+ .tabletopShell .bottomLabel{font-size:10px;margin-right:2px}
+ .tabletopShell .multiplier{padding:4px 5px;font-size:11px;margin-left:2px}
+ .tabletopShell #info{font-size:12px;padding:5px 9px}
+ .tabletopShell #actions button{min-width:66px;min-height:36px;font-size:12px;padding:6px 10px}
+}
+@media(max-width:420px){.boardApp:not(.hall) nav{gap:5px;padding:0 8px}.boardApp:not(.hall) #hallBack{padding:7px 6px;font-size:11px}.boardApp:not(.hall) #rules{padding:7px 6px;font-size:11px}.boardApp:not(.hall) .brand{font-size:18px}}

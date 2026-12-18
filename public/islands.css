@@ -78,6 +78,14 @@
 #islandSurface.scenic .tile:not(:hover):not(:focus-visible):not(.destination)>:is(b,small){visibility:hidden}
 #board.global #islandSurface.scenic .tile:not(:hover):not(:focus-visible):before{visibility:hidden}
 #panel>.row .mapZoom{margin-bottom:0}
+
+/* The roll controls sit over the board while leaving the scenery visible. */
+#board #message.rollingTurn:not(:empty){background:transparent;border:0;box-shadow:none;width:auto;max-width:56%;padding:0;pointer-events:none}
+#board #message.rollingTurn .turnBody{flex-direction:column;gap:.7cqw}
+#board #message.rollingTurn .rollDie{pointer-events:auto}
+#board #message.rollingTurn .turnText{padding:.5cqw 1.2cqw 0;color:white;text-shadow:0 .15cqw .35cqw #0a2034,0 0 .6cqw #0a2034}
+#board #message.rollingTurn .turnText b{color:#ffdf8e;paint-order:stroke fill;-webkit-text-stroke:.18cqw #132a3f}
+#board #message.rollingTurn .rollDie>span:not(.diceFaces){background:linear-gradient(#f7d17c,#dca14a);color:#24313a;border:1px solid #fff0bd;box-shadow:0 .3cqw #97672d}
 #panel>#message .voteBox b{font-size:20px}
 #panel>#message .voteBox small{font-size:14px}
 #board.global .tile.here .tokens i.active{box-shadow:0 0 0 .26cqw white,0 .4cqw 1cqw #102f5d}

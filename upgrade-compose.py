@@ -55,10 +55,10 @@ def unpack(archive, dest):
     with zipfile.ZipFile(archive) as z:
         for item in z.infolist():
             path=Path(item.filename)
-            if path.parts[0] in (*CODE, 'tables.js','expedition.js','fishing.js','event-writer.js', 'Dockerfile', 'test.js', 'README.md', '.dockerignore'):
+            if path.parts[0] in (*CODE, 'tables.js','fishing.js','farm.js','event-writer.js', 'Dockerfile', 'test.js', 'README.md', '.dockerignore'):
                 require(not path.is_absolute() and '..' not in path.parts,'压缩包路径有误')
                 z.extract(item,dest)
-    for file in ['.dockerignore','README.md','Dockerfile','tables.js','expedition.js','fishing.js','event-writer.js','game.js','server.js','public/countries.json','public/islands.json','public/islands.png','public/islands.css','public/index.html','test.js']:
+    for file in ['.dockerignore','README.md','Dockerfile','tables.js','fishing.js','farm.js','event-writer.js','game.js','server.js','public/countries.json','public/islands.json','public/islands.png','public/islands.css','public/index.html','test.js']:
         require((dest/file).is_file(),'升级包缺少 '+file)
     require(len(list((dest/'public/flags').glob('*.svg')))==51,'国旗资源不完整')
 
@@ -113,7 +113,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='world-release-') as td:
         stage=Path(td)
         unpack(Path(sys.argv[0]),stage)
-        for f in (*CODE,'tables.js','expedition.js','fishing.js','event-writer.js','Dockerfile','.dockerignore','test.js','README.md'):
+        for f in (*CODE,'tables.js','fishing.js','farm.js','event-writer.js','Dockerfile','.dockerignore','test.js','README.md'):
             require(not (root/f).is_symlink(),'发现符号链接，停止更新 '+f)
         for f in CODE:
             require((root/f).exists(),'当前目录缺少原文件 '+f)
@@ -128,13 +128,13 @@ def main():
         # Build outside the original directory so secrets, tar files and unrelated projects stay out.
         docker('build','--pull=false','-t',candidate,str(stage))
         docker('run','--rm','--network','none','--entrypoint','node',candidate,'-e',
-               "require('node:sqlite');require('./game');require('./tables');require('./expedition');require('./fishing');require('node:vm').compileFunction(require('node:fs').readFileSync('server.js','utf8'))")
+               "require('node:sqlite');require('./game');require('./tables');require('./fishing');require('./farm');require('node:vm').compileFunction(require('node:fs').readFileSync('server.js','utf8'))")
         new_id=query('image','inspect','--format','{{.Id}}',candidate)
         backup=Path.home()/'world-tour-backups'/stamp
         backup.mkdir(parents=True,mode=0o700)
         print('备份目录',backup,' 旧镜像',rollback,flush=True)
         docker('image','tag',old['Image'],rollback)
-        files=[*CODE,'tables.js','expedition.js','fishing.js','event-writer.js','Dockerfile','.dockerignore','test.js','README.md']
+        files=[*CODE,'tables.js','fishing.js','farm.js','event-writer.js','Dockerfile','.dockerignore','test.js','README.md']
         for f in files:
             src=root/f
             if src.is_dir():
@@ -152,7 +152,7 @@ def main():
             users,rooms=check_db(backup/'data/bay.db')
             print('数据库备份校验通过。账号',users,'房间',rooms,flush=True)
             updated=True
-            for f in ['game.js','server.js','tables.js','expedition.js','fishing.js','event-writer.js','test.js','README.md','Dockerfile','.dockerignore']:
+            for f in ['game.js','server.js','tables.js','fishing.js','farm.js','event-writer.js','test.js','README.md','Dockerfile','.dockerignore']:
                 shutil.copy2(stage/f,root/f)
             shutil.copytree(stage/'public',root/'public',dirs_exist_ok=True)
             docker('image','tag',candidate,image)

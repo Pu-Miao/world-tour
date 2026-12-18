@@ -11,7 +11,7 @@
  <header class="farmHeader">
   <a class="farmBrand" href="/">摸鱼游戏厅</a>
   <div class="farmTitle"><h1>星露谷</h1><small>个人农场</small></div>
-  <div class="headerRight"><span id="account">连接中</span><button id="wardrobe" type="button" class="secondary" disabled>换装</button><a class="back" href="/">返回大厅</a></div>
+  <div class="headerRight"><button id="accountProfile" type="button" class="accountProfile" aria-label="账户管理" title="账户管理" hidden><span class="accountAvatar"></span><b id="account" data-account-display></b></button><button id="wardrobe" type="button" class="secondary" disabled>换装</button><a class="back" href="/">返回大厅</a></div>
  </header>
  <main class="farmShell" hidden>
   <section class="statusBar" aria-label="农场状态">
@@ -64,6 +64,7 @@
  </dialog>
  <div id="loading" class="loading"><h2>正在打开个人农场…</h2><p>你的农场进度将自动保存。</p></div>
  <div id="toast" role="status" aria-live="polite"></div>
+ <script src="/account.js"></script>
  <script src="/farm/character.js"></script>
  <script src="/farm/field.js"></script>
  <script src="/farm/client.js"></script>

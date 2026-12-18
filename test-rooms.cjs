@@ -53,14 +53,47 @@ for(const kind of ['landlord','mahjong']){
  assert.deepEqual(r.game.totals,r.game.score.delta)
  const saved=require('./tables')(db,new Map()).request(users[0],{op:'state'})
  assert.deepEqual(saved.game.totals,r.game.totals)
- const reset=act(0,'reset')
- assert.deepEqual(reset.seats.map(s=>s.points),r.game.totals)
+ const finished=structuredClone(JSON.parse(db.prepare('SELECT json FROM card_rooms WHERE code=?').get(code).json))
+ const roundId=r.rematch.roundId,finishedRev=r.rev
+ assert.throws(()=>act(0,'reset'),/所有真人/)
+ const vote=(i)=>call(i,'rematch',{code,rev:finishedRev,roundId})
+ const waiting=vote(0)
+ assert.equal(waiting.game.phase,'over')
+ assert.deepEqual(waiting.rematch.ready,[true,...Array(n-1).fill(false)])
+ assert.equal(vote(0).rev,waiting.rev)
+ assert.deepEqual(require('./tables')(db,new Map()).request(users[1],{op:'state'}).rematch,waiting.rematch)
+ for(let i=1;i<n;i++)vote(i)
+ assert.notEqual(call(0).game.phase,'over')
+ assert.deepEqual(call(0).seats.map(s=>s.points),r.game.totals)
+ assert.throws(()=>vote(0))
  act(n-1,'leave')
- act(0,'bot')
- act(0,'start')
+ assert.ok(call(0).seats[n-1].bot)
  act(0,'leave')
  assert.equal(call(1).host,2)
  for(let j=1;j<n-1;j++)act(j,'leave')
+ // Computer seats are ready immediately. If the last undecided human leaves, the waiting player gets a replacement.
+ for(const departing of [false,true]){
+  const fixture=new DatabaseSync(':memory:')
+  fixture.exec('CREATE TABLE card_rooms(code TEXT PRIMARY KEY,json TEXT)')
+  const gameRoom=structuredClone(finished)
+  gameRoom.seats.forEach((seat,i)=>{
+   if(i>0&&(!departing||i>1)){seat.id=-i;seat.bot=true;seat.name='电脑'+i}
+  })
+  if(departing)gameRoom.seats[1].managed=true
+  fixture.prepare('INSERT INTO card_rooms VALUES(?,?)').run(code,JSON.stringify(gameRoom))
+  const fixtureTables=require('./tables')(fixture,new Map())
+  const initial=fixtureTables.request(users[0],{op:'state'})
+  assert.ok(initial.rematch.ready.slice(departing?2:1).every(Boolean))
+  const ready=fixtureTables.request(users[0],{op:'rematch',code,rev:initial.rev,roundId:initial.rematch.roundId})
+  if(departing){
+   assert.equal(ready.game.phase,'over')
+   fixtureTables.request(users[1],{op:'leave',code,rev:ready.rev})
+   const after=fixtureTables.request(users[0],{op:'state'})
+   assert.notEqual(after.game.phase,'over')
+   assert.ok(after.seats[1].bot)
+   assert.equal(after.seats[1].name,'电脑补位2')
+  }else assert.notEqual(ready.game.phase,'over')
+ }
  console.log(kind,'complete online game, hidden hands, restore, rematch, bot, host transfer passed')
 }
 db.exec('CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY,json TEXT)')

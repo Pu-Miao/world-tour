@@ -14,8 +14,7 @@ if(!localMode){
  const name=i=>current.seats[i].name+(i===current.me?'（我）':'')
  function login(){
   lobby.innerHTML='<h2>'+(invite?'加入牌桌 '+invite:'好友联机')+'</h2><form id="account">'+
-   '<label>玩家昵称<input required name="name" autocomplete="username" minlength="2" maxlength="10"></label>'+
-   '<label>密码<input required type="password" name="password" autocomplete="'+(register?'new-password':'current-password')+'" minlength="8" placeholder="至少 8 位"></label>'+
+   AccountPanel.fields(register)+
    '<button class="mainAction">'+(register?'注册并登录':'登录')+'</button></form><div class="bar">'+button('mode',register?'已有账号，去登录':'注册账号')+offline+'</div>'
   document.querySelector('#account').onsubmit=e=>{
    e.preventDefault()
@@ -34,8 +33,9 @@ if(!localMode){
   if(state){
    const managed=seats[current.me].managed
    const control=state.phase==='over'?'':button('managed',managed?'取消托管':'托管','aria-pressed="'+!!managed+'"')
+   const centralResult=state.phase==='over'&&kind!=='gomoku'
    lobby.innerHTML='<div class="bar"><b>房间 '+code+'</b><span id="clock"></span>'+control+
-    (state.phase==='over'&&owner?button('reset','再来一局','class="mainAction"'):'')+leave+'</div>'
+    (state.phase==='over'&&owner&&kind==='gomoku'?button('reset','再来一局','class="mainAction"'):'')+(centralResult?'':leave)+'</div>'
    match.hidden=false
    renderOnline()
    return
@@ -51,6 +51,7 @@ if(!localMode){
  function renderOnline(){
   const {seats,me}=current
   game=current.game
+  game.rematch=current.rematch
   const label=i=>(i===me?'你':seats[i].name)+(seats[i].managed?' · 托管':'')
   game.managed=!!seats[me].managed
   renderTable(game,me,label,request)
@@ -88,7 +89,9 @@ if(!localMode){
     return
    }
    if(op!=='state'||feedback.textContent==='正在重连…')feedback.textContent=''
+   if(op==='logout')register=false
    user=result.user
+   AccountPanel.setUser(user)
    current=result.room?.seats?result.room:null
    if(invite&&user){
     const code=invite
@@ -97,7 +100,7 @@ if(!localMode){
     if(!current||(!current.game||current.game.phase==='over')&&current.code!==code)setTimeout(()=>request('join',{code}),0)
     else if(current.code!==code)feedback.textContent='请先退出当前牌桌，再加入邀请房间'
    }
-   const next=[user?.id,current?.code,current?.rev,current?.seats.map(s=>!!s.managed)].join('/')
+   const next=[user?.id,current?.code,current?.rev,user?.name,current?.seats.map(s=>!!s.managed)].join('/')
    if(key!==next){
     document.body.classList.toggle('playing',Boolean(current?.game&&current.kind===kind))
     const keep=key?.split('/').slice(0,3).join('/')===next.split('/').slice(0,3).join('/')&&!current?.seats[current.me]?.managed
@@ -125,7 +128,8 @@ if(!localMode){
  document.querySelector('.wordmark').onclick=e=>{
   if(!current)return
   e.preventDefault()
-  lobby.querySelector('[data-op=leave]')?.click()
+  if(current.game?.phase==='over'&&current.kind!=='gomoku')request('leave')
+  else lobby.querySelector('[data-op=leave]')?.click()
  }
  request()
  setInterval(()=>request(),800)

@@ -10,7 +10,7 @@
 <body>
 <header>
  <a class="wordmark" href="/">摸鱼<span>游戏厅</span></a>
- <div class="tableGameName" id="tableGameName"></div><button id="audioToggle" aria-pressed="true">音效 开</button>
+ <div class="tableGameName" id="tableGameName"></div><div class="tableHeaderTools"><button id="accountProfile" type="button" class="accountProfile" aria-label="账户管理" title="账户管理" hidden><span class="accountAvatar"></span><b data-account-display></b></button><button id="audioToggle" aria-pressed="true">音效 开</button></div>
 </header>
 <main>
  <div class="intro"><div><p class="eyebrow">休闲牌桌</p><h1 id="title"></h1></div><button id="localControl" hidden class="outline">托管</button><button id="restart" class="outline">重新开局</button></div>
@@ -27,6 +27,7 @@
  </div><details><summary>玩法说明</summary><p id="rules"></p></details>
 </main>
 <script src="/art.js"></script>
+<script src="/account.js"></script>
 <script src="/tabletop.js"></script>
 <script src="/gomoku.js"></script>
 <script src="/tabletop-ui.js"></script>

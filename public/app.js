@@ -153,8 +153,8 @@ function paint(){
  $('#message').innerHTML=g?.phase==='over'?'本局结束':''
 }
 function auth(){
- panel.innerHTML='<div class="faces">'+avatar(1)+avatar(0)+avatar(2)+'</div><h1>登录游戏厅</h1><p>'+(invite?'登录后加入房间 '+invite:'2–8 人在线同玩 · 支持电脑陪玩')+'</p><div class="tabs">'+btn('loginTab','登录',mode==='login'?'selected':'')+btn('registerTab','注册',mode==='register'?'selected':'')+'</div><form><label>玩家昵称<input name="name" autocomplete="username" required minlength="2" maxlength="10" placeholder="输入你的昵称"></label><label>密码<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="'+(mode==='login'?'current':'new')+'" placeholder="至少 8 位密码"></label><button class="primary">'+(mode==='login'?'登录游戏':'注册并登录')+'</button></form><small>好友约局 · 房间邀请 · 断线重连</small>'
- $('form').onsubmit=e=>{e.preventDefault();api(mode,Object.fromEntries(new FormData(e.target)))}
+ panel.innerHTML='<div class="faces">'+avatar(1)+avatar(0)+avatar(2)+'</div><h1>登录游戏厅</h1><p>'+(invite?'登录后加入房间 '+invite:'2–8 人在线同玩 · 支持电脑陪玩')+'</p><div class="tabs">'+btn('loginTab','登录',mode==='login'?'selected':'')+btn('registerTab','注册',mode==='register'?'selected':'')+'</div><form>'+AccountPanel.fields(mode==='register')+'<button class="primary">'+(mode==='login'?'登录游戏':'注册并登录')+'</button></form><small>好友约局 · 房间邀请 · 断线重连</small>'
+ panel.querySelector('form').onsubmit=e=>{e.preventDefault();api(mode,Object.fromEntries(new FormData(e.target)))}
 }
 function person(p){
  return '<div class="person '+(p.money<0?'debt ':'')+(p.out?'out':g.phase!=='lobby'&&g.phase!=='over'&&g.players[g.turn]===p?'turn':'')+'" style="--player:'+palette[p.slot]+'">'+avatar(p.slot)+'<div><b>'+p.name+(p.id===user.id?' (我)':'')+'</b><small>'+(p.out?'已破产':(p.bot?'电脑':p.managed?'托管中':!p.online?'离线':p.id===g.host?'房主':'在线')+(g.phase==='lobby'?'':p.jailed?' · 服刑剩 '+p.jailed+' 轮':' · '+g.plots.filter(a=>a?.owner===p.id).length+' 处'))+'</small></div>'+(g.phase==='lobby'?(user.id===g.host&&p.id!==user.id?btn('remove','移出','text','data-id="'+p.id+'"'):''):'<strong> '+(g.phase==='over'?p.worth:p.money).toLocaleString()+'</strong>')+'</div>'
@@ -205,7 +205,7 @@ function render(){
  showHub();$('#exit').hidden=!user||!!g;panel.className=''
  $('#hallBack').hidden=!g||g.phase==='lobby'
  document.body.classList.toggle('hasPlayer',!!user)
- $('.hallProfile').hidden=!user
+ AccountPanel.setUser(user)
  $('#hallName').textContent=user?.name||''
  $('.hallAvatar').innerHTML=user?avatar(g?.players.find(p=>p.id===user.id)?.slot??0):''
  if(!user)return auth()
@@ -462,7 +462,7 @@ document.addEventListener('click',async e=>{
  }
  if(op==='branch')return api('branch',{to:Number(b.dataset.to),rev:g.rev})
  if(op==='map')return api('map',{map:b.dataset.map})
- if(op.endsWith('Tab')){mode=op.slice(0,-3);let name=$('input').value;auth();$('input').value=name;return}
+ if(op.endsWith('Tab')){mode=op.slice(0,-3);let account=panel.querySelector('[name=account]').value;auth();panel.querySelector('[name=account]').value=account;return}
  if(op==='editRounds'){
   show('游戏轮数','<form id="roundForm"><label>自定义轮数<input id="roundInput" type="number" min="0" step="1" inputmode="numeric" required value="'+g.roundLimit+'"></label>'+
    '<div class="roundChoices">'+[0,15,30,50].map(n=>'<button type="button" data-rounds="'+n+'">'+(n?n+' 轮':'无限')+'</button>').join('')+
@@ -515,6 +515,7 @@ async function api(op='state',extra={}){
  let data=await r.json()
  $('#online').textContent='已连接';$('#online').className=''
  if(data.error)return toast(data.error)
+ if(op==='logout')mode='login'
  if(!loaded){maps=data.maps;loaded=true}
  cardRoom=data.cardRoom
  if(cardRoom&&g&&g.code===cardRoom.code){
@@ -535,9 +536,10 @@ async function api(op='state',extra={}){
  const selected=data.game?.map||'classic'
  if(selected!==mapId){mapId=selected;tiles=maps[mapId].tiles;board()}
  let prev=g;user=data.user;g=data.game;me=g?.players.find(p=>p.id===user.id)
+ AccountPanel.setUser(user)
  if(invite&&user&&!g&&['register','login','state'].includes(op)){let code=invite;invite='';history.replaceState(null,'','/');setTimeout(()=>api('join',{code}),10)}
  if(g&&invite){invite='';history.replaceState(null,'','/')}
- let key=[mapId,g?.busySeats?.join(","),g?.previous?.code,cardRoom?.code,user?.id,g?.code,g?.rev,g?.players.map(p=>p.online+'/'+!!p.managed)].join(':')
+ let key=[mapId,g?.busySeats?.join(","),g?.previous?.code,cardRoom?.code,user?.id,user?.name,g?.code,g?.rev,g?.players.map(p=>p.online+'/'+!!p.managed)].join(':')
  if(key!==last){
  if(prev&&prev.rev!==g?.rev){modal.close();if(!moved)tone(470)}
  last=key;render()

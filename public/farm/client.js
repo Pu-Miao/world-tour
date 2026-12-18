@@ -44,6 +44,7 @@ async function request(action='state',args={},fromTool=false){
    return false
   }
   state=data
+  AccountPanel.setUser(data.user)
   if(action==='sleep'){
    placing=false
    const report=state.farm.report

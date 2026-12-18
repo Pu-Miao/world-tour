@@ -7,7 +7,16 @@ const dir=process.env.DATA_DIR||'data'
 fs.mkdirSync(dir,{recursive:true})
 const db=new(require('node:sqlite').DatabaseSync)(dir+'/bay.db')
 db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT UNIQUE,salt TEXT,hash TEXT); CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,id INTEGER,expires INTEGER); CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY,json TEXT)')
+// Keep the original unique login name and user ID. Older accounts start with their original display name.
+if(!db.prepare('PRAGMA table_info(users)').all().some(column=>column.name==='nickname')){
+ db.exec('ALTER TABLE users ADD COLUMN nickname TEXT')
+}
 const query=(sql,...args)=>db.prepare(sql).get(...args),run=(sql,...args)=>db.prepare(sql).run(...args)
+const userFields='users.id,users.name AS account,COALESCE(users.nickname,users.name) AS name'
+const accountValid=value=>typeof value==='string'&&/^[\p{L}\d_-]{2,32}$/u.test(value)
+const nicknameValid=value=>typeof value==='string'&&/^[\p{L}\d _-]{1,12}$/u.test(value)
+const passwordValid=value=>typeof value==='string'&&value.length>=8&&value.length<=128
+const passwordHash=async(password,salt)=>(await promisify(crypto.scrypt)(password,salt,64)).toString('hex')
 const rooms=new Map(db.prepare('SELECT * FROM rooms').all().map(r=>[r.code,JSON.parse(r.json)])),seen=new Map(),rates=new Map()
 // Restore rooms created before dice-only play.
 for(const g of rooms.values()){
@@ -251,7 +260,7 @@ setInterval(()=>{
  }
 },300).unref()
 setInterval(()=>{rates.clear();run('DELETE FROM sessions WHERE expires<?',Date.now())},60000).unref()
-const assets={'/islands.css':'islands.css','/':'index.html','/app.js':'app.js','/style.css':'style.css','/theme.css':'theme.css','/world.svg':'world.svg','/art.js':'art.js','/tabletop':'tabletop.html','/tabletop.css':'tabletop.css','/tabletop.js':'tabletop.js','/gomoku.js':'gomoku.js','/tabletop-ui.js':'tabletop-ui.js','/table-online.js':'table-online.js','/hub.js':'hub.js','/hub.css':'hub.css'}
+const assets={'/islands.css':'islands.css','/':'index.html','/app.js':'app.js','/style.css':'style.css','/theme.css':'theme.css','/world.svg':'world.svg','/art.js':'art.js','/account.js':'account.js','/tabletop':'tabletop.html','/tabletop.css':'tabletop.css','/tabletop.js':'tabletop.js','/gomoku.js':'gomoku.js','/tabletop-ui.js':'tabletop-ui.js','/table-online.js':'table-online.js','/hub.js':'hub.js','/hub.css':'hub.css'}
 http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
@@ -289,19 +298,75 @@ http.createServer(async(req,res)=>{
  if(req.headers.origin)check(new URL(req.headers.origin).host===req.headers.host,'来源地址不匹配')
  let body='';req.setEncoding('utf8');for await(let chunk of req){body+=chunk;check(body.length<2048)}
  let a=JSON.parse(body),sid=req.headers.cookie?.match(/(?:^|; *)bay=([a-f0-9]{64})/)?.[1]||''
- let u=query('SELECT users.id,name FROM users JOIN sessions ON users.id=sessions.id WHERE token=? AND expires>?',sid,Date.now())
+ let u=query('SELECT '+userFields+' FROM users JOIN sessions ON users.id=sessions.id WHERE token=? AND expires>?',sid,Date.now())
  if(['login','register'].includes(a.op)){
  let ip=(process.env.TRUST_PROXY==='1'&&req.headers['x-real-ip'])||req.socket.remoteAddress;rates.set(ip,(rates.get(ip)||0)+1);check(rates.get(ip)<=35,'尝试次数过多，请稍后再试')
- let {name,password}=a
- check(typeof name==='string'&&/^[\p{L}\d_-]{2,10}$/u.test(name),'昵称需为 2–10 个汉字、字母、数字、下划线或短横线')
- check(typeof password==='string'&&password.length>=8&&password.length<=128,'密码长度需为 8–128 位')
- let row=query('SELECT * FROM users WHERE name=?',name),salt=row?.salt||token()
- let hash=(await promisify(crypto.scrypt)(password,salt,64)).toString('hex')
- if(a.op==='register'){check(run('INSERT OR IGNORE INTO users(name,salt,hash) VALUES(?,?,?)',name,salt,hash).changes,'该昵称已注册')}
- else check(row&&crypto.timingSafeEqual(Buffer.from(hash),Buffer.from(row.hash)),'昵称或密码错误')
- u=query('SELECT id,name FROM users WHERE name=?',name);sid=token();run('INSERT INTO sessions VALUES(?,?,?)',sid,u.id,Date.now()+604800000)
+ const account=a.account??a.name,password=a.password
+ check(accountValid(account),'账户需为 2–32 个汉字、字母、数字、下划线或短横线')
+ check(passwordValid(password),'密码长度需为 8–128 位')
+ const row=query('SELECT * FROM users WHERE name=?',account),salt=row?.salt||token()
+ if(a.op==='register'){
+  const nickname=(a.nickname??account)
+  check(nicknameValid(nickname)&&nickname.trim(),'昵称需为 1–12 个汉字、字母、数字、空格、下划线或短横线')
+  check(!row,'该账户已注册')
+  const hash=await passwordHash(password,salt)
+  check(run('INSERT OR IGNORE INTO users(name,nickname,salt,hash) VALUES(?,?,?,?)',account,nickname.trim(),salt,hash).changes,'该账户已注册')
+ }else{
+  const hash=await passwordHash(password,salt)
+  check(row&&crypto.timingSafeEqual(Buffer.from(hash),Buffer.from(row.hash)),'账户或密码错误')
+  check(query('SELECT hash FROM users WHERE id=?',row.id)?.hash===row.hash,'密码已更新，请重新登录')
+ }
+ u=query('SELECT '+userFields+' FROM users WHERE name=?',account);sid=token();run('INSERT INTO sessions VALUES(?,?,?)',sid,u.id,Date.now()+604800000)
  res.setHeader('Set-Cookie','bay='+sid+'; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800'+(process.env.SECURE_COOKIE==='1'||req.headers['x-forwarded-proto']==='https'?'; Secure':''))
  }else if(a.op==='logout'){run('DELETE FROM sessions WHERE token=?',sid);u=null}
+ else if(a.op==='changePassword'){
+  check(u,'请先登录')
+  const key='password:'+u.id
+  rates.set(key,(rates.get(key)||0)+1)
+  check(rates.get(key)<=10,'尝试次数过多，请稍后再试')
+  check(passwordValid(a.oldPassword)&&passwordValid(a.newPassword),'密码长度需为 8–128 位')
+  const row=query('SELECT salt,hash FROM users WHERE id=?',u.id)
+  const oldHash=await passwordHash(a.oldPassword,row.salt)
+  check(crypto.timingSafeEqual(Buffer.from(oldHash),Buffer.from(row.hash)),'原密码错误')
+  const salt=token(),hash=await passwordHash(a.newPassword,salt)
+  db.exec('BEGIN IMMEDIATE')
+  try{
+   check(query('SELECT id FROM sessions WHERE token=? AND expires>?',sid,Date.now())?.id===u.id,'登录已失效，请重新登录')
+   check(run('UPDATE users SET salt=?,hash=? WHERE id=? AND hash=?',salt,hash,u.id,row.hash).changes,'密码已更新，请重新登录')
+   run('DELETE FROM sessions WHERE id=? AND token<>?',u.id,sid)
+   db.exec('COMMIT')
+  }catch(error){db.exec('ROLLBACK');throw error}
+  return res.end(JSON.stringify({ok:true,user:u}))
+ }
+ else if(a.op==='changeNickname'){
+  check(u,'请先登录')
+  check(nicknameValid(a.nickname)&&a.nickname.trim(),'昵称需为 1–12 个汉字、字母、数字、空格、下划线或短横线')
+  const nickname=a.nickname.trim()
+  if(nickname!==u.name){
+   const nextUser={...u,name:nickname}
+   const room=find(u.id),nextRoom=room&&structuredClone(room)
+   if(nextRoom){
+    const member=nextRoom.players.find(p=>p.id===u.id)
+    member.name=nickname
+    const result=nextRoom.results?.find(p=>p.slot===member.slot)
+    if(result)result.name=nickname
+    nextRoom.rev++
+    nextRoom.updated=Date.now()
+   }
+   let publishTable
+   db.exec('BEGIN IMMEDIATE')
+   try{
+    run('UPDATE users SET nickname=? WHERE id=?',nickname,u.id)
+    if(nextRoom)run('INSERT OR REPLACE INTO rooms VALUES(?,?)',nextRoom.code,JSON.stringify(nextRoom))
+    publishTable=cardTables.stageNickname(nextUser)
+    db.exec('COMMIT')
+   }catch(error){db.exec('ROLLBACK');throw error}
+   if(nextRoom)Object.assign(room,nextRoom)
+   publishTable?.()
+   u=nextUser
+  }
+  return res.end(JSON.stringify({ok:true,user:u}))
+ }
  else if(a.op==='fish'){
   check(u,'请先登录')
   const room=find(u.id)

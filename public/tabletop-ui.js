@@ -20,6 +20,7 @@ document.querySelector('#rules').textContent = fiveInRow
   : mahjong
   ? '无花牌，东家先摸。只有下家可以吃，胡优先于碰和杠，碰和杠优先于吃。同级抢牌由离出牌者最近的座位优先。支持四组一对、七对、自摸和点炮。杠后补牌，牌墙摸完流局。本桌简化计番，基础胡 1 番，自摸、门前清及每杠各加 1 番，七对、碰碰胡、混一色各加 2 番，清一色加 3 番，字一色加 5 番。1 番为 1 分，每加 1 番翻倍。自摸三家各付一份，点炮由放炮者付一份，流局 0 分。'
   : '使用含大小王的一副牌，三人各发 17 张，剩三张给地主。依次叫 1–3 分，可不叫。地主先出，相同牌型比点数，炸弹与王炸可压普通牌。两人都不出则由上次出牌者重新领出。任一方先出完即获胜，从叫分起算，每个炸弹或王炸翻倍。农民每人按最终倍数赢或输一份，地主承担两份。';
+if(!fiveInRow)document.querySelector('#rules').textContent+=' 本局结束后所有在席真人选择再来一局才开局，电脑自动同意。退出的座位由电脑补位。'
 
 function addAction(text, handler, primary = false) {
   const button = document.createElement('button');
@@ -172,6 +173,38 @@ function celebrateHu(){
  for(const [i,f] of [523,659,784,1047].entries())setTimeout(()=>note(f),i*95)
  setTimeout(()=>burst.remove(),1500)
 }
+let showingResult=false
+function rematchControls(g,me,name,send){
+ const controls=document.createElement('div')
+ controls.className='rematchControls'
+ const buttons=document.createElement('div')
+ buttons.className='rematchButtons'
+ const play=document.createElement('button')
+ play.type='button';play.className='primary'
+ play.dataset.action='rematch'
+ const chosen=!!g.rematch?.ready[me]
+ play.textContent=chosen?'已同意 · 等待其他玩家':'再来一局'
+ play.disabled=chosen
+ play.onclick=()=>localMode?document.querySelector('#restart').click():send('rematch',{roundId:g.rematch.roundId})
+ const leave=document.createElement('button')
+ leave.type='button';leave.className='outline';leave.dataset.action='leave'
+ leave.textContent='退出游戏'
+ leave.onclick=()=>localMode?location.assign('/'):send('leave',{})
+ buttons.append(play,leave)
+ controls.append(buttons)
+ if(!localMode&&g.rematch){
+  const statuses=document.createElement('div')
+  statuses.className='rematchStatuses'
+  g.rematch.ready.forEach((ready,i)=>{
+   const entry=document.createElement('span')
+   entry.className=ready?'confirmed':'pending'
+   entry.textContent=name(i)+' '+(g.rematch.bots[i]?'自动同意':ready?'已同意':'待确认')
+   statuses.append(entry)
+  })
+  controls.append(statuses)
+ }
+ return controls
+}
 function renderTable(g,me,name,send){
  if(fiveInRow)return renderGomoku(g,me,name,send)
  const over=g.phase==='over',mine=g.turn===me&&!over&&!g.managed
@@ -202,10 +235,15 @@ function renderTable(g,me,name,send){
   const won=mahjong?g.winner===me:(g.winner===g.landlord)===(me===g.landlord)
   const reveal=mahjong&&g.winner!=null?[...g.players[g.winner].hand,...g.players[g.winner].melds.flatMap(m=>m.tiles||[])].map(c=>token(c,'tile')).join(''):''
   table.querySelector('.center').innerHTML='<div class="finish"><b>'+(g.winner==null?'流局':won?'你赢了':'本局结束')+'</b><p>'+log+'</p>'+reveal+scorePanel(g,me,name)+'</div>'
-  if(mahjong&&g.winner!=null)celebrateHu()
-  if(localMode)addAction('再来一局',()=>document.querySelector('#restart').click(),true)
-  note(won?880:320)
+  const finish=table.querySelector('.finish')
+  // Keep the next-round controls immediately under the result.
+  finish.querySelector('p').after(rematchControls(g,me,name,send))
+  if(!showingResult){
+   if(mahjong&&g.winner!=null)celebrateHu()
+   note(won?880:320)
+  }
  }else if(mine||g.options?.length)note(610)
+ showingResult=over
 }
 let proposedPoint=null,proposalMove=null
 function renderGomoku(g,me,name,send){
@@ -269,34 +307,17 @@ function mahControls(g,me,mine,send,log){
  }
  hand.innerHTML=order.map(({tile})=>token(tile,'tile',true,canDiscard)).join('')
  if(canDiscard&&g.drawn!=null)hand.lastChild.classList.add('drawn')
- const waits=tiles=>{
-  const list=[]
-  for(let t=0;t<34;t++){
-   if(tiles.filter(c=>c===t).length<4&&T.canHu([...tiles,t],p.melds.length))list.push(T.tileName(t))
-  }
-  return list
- }
  function highlight(tile){
   for(const el of document.querySelectorAll('.river .tile,.meld .tile'))el.classList.toggle('same',tile===Number(el.dataset.code))
  }
  if(canDiscard){
-  const ready=[]
   Array.from(hand.children).forEach((el,k)=>{
    const {tile,index}=order[k]
-   const options=waits(p.hand.filter((_,i)=>i!==index))
-   if(options.length){el.classList.add('ready');ready.push(T.tileName(tile))}
-   el.onpointerenter=()=>{
-    highlight(tile)
-    if(options.length)advice.textContent='打 '+T.tileName(tile)+' 可听 '+options.join('、')
-   }
-   el.onpointerleave=()=>{highlight(null);advice.textContent=defaultTip}
+   el.onpointerenter=()=>highlight(tile)
+   el.onpointerleave=()=>highlight(null)
    el.onclick=()=>{note(290);send('discard',{index})}
   })
-  const defaultTip=ready.length?'打 '+[...new Set(ready)].join('、')+' 可听牌':'点击手牌打出'
-  advice.textContent=defaultTip
- }else if(p.hand.length%3===1){
-  const listening=waits(p.hand)
-  if(listening.length)advice.textContent='听牌 · '+listening.join('、')
+  advice.textContent='点击手牌打出'
  }
  const claim=g.phase==='claim'
  if(claim&&!g.options.length&&g.pending?.from!==me)advice.textContent='等待其他玩家应牌'
@@ -396,6 +417,7 @@ function render(){
   g.settled=true
  }
  localControl.hidden=g.phase==='over'
+ if(!fiveInRow)document.querySelector('#restart').hidden=g.phase==='over'
  localControl.textContent=g.managed?'取消托管':'托管'
  const view={...g,totals:practiceScores}
  if(fiveInRow){

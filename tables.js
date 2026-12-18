@@ -4,6 +4,7 @@ const G = require('./public/gomoku')
 const {randomInt} = require('node:crypto')
 const capacity = {mahjong:4, landlord:3, gomoku:2}
 const newGame={mahjong:T.newMahjong,landlord:T.newLandlord,gomoku:G.newGame}
+const needsRematchConsent=room=>room.kind==='mahjong'||room.kind==='landlord'
 function requireRule(ok, message='当前操作无效'){
  if(!ok) throw Error(message)
 }
@@ -37,6 +38,35 @@ function schedule(room){
  }else{
   room.manualUntil=now+40000
   room.until=controlled(room.seats[g.turn])?now+850:room.manualUntil
+ }
+}
+function beginRound(room){
+ room.startRev=room.rev+1
+ room.seats.forEach((seat,index)=>{
+  delete seat.managed
+  if(seat.retired){
+   seat.name='电脑补位'+(index+1)
+   seat.points=0
+   delete seat.retired
+  }
+ })
+ delete room.rematchVotes
+ room.game=newGame[room.kind]()
+ schedule(room)
+}
+function settleScore(room){
+ const g=room.game
+ if(g?.phase==='over'&&g.score&&!g.settled){
+  room.seats.forEach((seat,i)=>{seat.points=(seat.points||0)+g.score.delta[i]})
+  g.settled=true
+ }
+}
+function restartIfReady(room){
+ if(!needsRematchConsent(room)||room.game?.phase!=='over')return
+ const humans=room.seats.filter(seat=>!seat.bot)
+ if(humans.length&&humans.every(seat=>room.rematchVotes?.includes(seat.id))){
+  settleScore(room)
+  beginRound(room)
  }
 }
 function resolveClaims(room){
@@ -110,6 +140,9 @@ function view(room,user){
  if(!g)return data
  const over=g.phase==='over'
  const common={turn:g.turn,phase:g.phase,log:g.log,winner:g.winner,score:g.score,totals:seats.map(s=>s.points||0)}
+ if(over&&needsRematchConsent(room)){
+  data.rematch={roundId:room.startRev??0,bots:seats.map(s=>!!s.bot),ready:seats.map(s=>!!s.bot||!!room.rematchVotes?.includes(s.id))}
+ }
  data.seconds=over?0:Math.max(0,Math.ceil((room.until-Date.now())/1000))
  if(kind==='mahjong'){
   const players=g.players.map((p,i)=>({
@@ -155,11 +188,7 @@ module.exports=function initTables(db,boardRooms){
   return Date.now()-last
  }
  function commit(room,modeOnly=false){
-  const g=room.game
-  if(g?.phase==='over'&&g.score&&!g.settled){
-   room.seats.forEach((seat,i)=>{seat.points=(seat.points||0)+g.score.delta[i]})
-   g.settled=true
-  }
+  settleScore(room)
   if(!modeOnly)room.rev++
   room.updated=Date.now()
   save.run(room.code,JSON.stringify(room))
@@ -202,6 +231,7 @@ module.exports=function initTables(db,boardRooms){
     updateClaimTimer(room)
    }else if(room.game.turn===index)room.until=Date.now()+800
   }
+  restartIfReady(room)
   return room
  }
  // Move seats and write the new table in one transaction. Roll back the in-memory index too.
@@ -271,11 +301,18 @@ module.exports=function initTables(db,boardRooms){
    }
   }else{
    requireRule(room&&room.code===a.code,'请重新进入牌桌')
-   requireRule(a.op==='leave'||a.op==='managed'&&a.rev>=(room.startRev||0)||room.rev===a.rev || (a.op==='claim'&&room.game?.phase==='claim'&&a.claimId===room.game.claimId),'牌局已变化，请重试')
+   const choosingRematch=a.op==='rematch'&&needsRematchConsent(room)&&room.game?.phase==='over'&&a.roundId===(room.startRev??0)
+   requireRule(a.op==='leave'||choosingRematch||a.op==='managed'&&a.rev>=(room.startRev||0)||room.rev===a.rev || (a.op==='claim'&&room.game?.phase==='claim'&&a.claimId===room.game.claimId),'牌局已变化，请重试')
    room=structuredClone(room)
    const index=room.seats.findIndex(s=>s.id===user.id)
    if(a.op==='managed'){
     setManaged(room,index,a.enabled)
+   }else if(a.op==='rematch'){
+    requireRule(choosingRematch,'本局尚未结束或续局已完成')
+    room.rematchVotes??=[]
+    if(room.rematchVotes.includes(user.id))return view(room,user)
+    room.rematchVotes.push(user.id)
+    restartIfReady(room)
    }else if(a.op==='leave'){
     if(!detach(room,user.id)){
      destroy(room)
@@ -284,6 +321,7 @@ module.exports=function initTables(db,boardRooms){
    }else if(!room.game||room.game.phase==='over'){
     requireRule(room.host===user.id,'仅房主可操作')
     if(room.game){
+     requireRule(!needsRematchConsent(room),'需要所有真人玩家同意再来一局')
      requireRule(a.op==='reset')
      room.seats=room.seats.filter(s=>!s.retired)
      room.seats.forEach(s=>delete s.managed)
@@ -297,9 +335,7 @@ module.exports=function initTables(db,boardRooms){
      room.seats.splice(a.index,1)
     }else{
      requireRule(a.op==='start'&&room.seats.length===capacity[room.kind],'请邀请好友或添加电脑坐满牌桌')
-     room.startRev=room.rev+1
-     room.game=newGame[room.kind]()
-     schedule(room)
+     beginRound(room)
     }
    }else{
     requireRule(!room.seats[index].managed,'请先取消托管')
@@ -317,6 +353,18 @@ module.exports=function initTables(db,boardRooms){
  function findSeat(id){
   return [...tables.values()].find(r=>r.seats.some(s=>!s.bot&&s.id===id))
  }
+ // Write the seat change inside the account transaction, publish only after commit.
+ function stageNickname(user){
+  const room=findSeat(user.id)
+  if(!room)return
+  const next=structuredClone(room)
+  next.seats.find(s=>s.id===user.id).name=user.name
+  settleScore(next)
+  next.rev++
+  next.updated=Date.now()
+  save.run(next.code,JSON.stringify(next))
+  return ()=>tables.set(next.code,next)
+ }
  function startFromLobby(g){
   requireRule(g.players.length===capacity[g.kind],'请先邀请好友或添加电脑坐满牌桌')
   const busy=blockers(g)
@@ -329,11 +377,10 @@ module.exports=function initTables(db,boardRooms){
    const copy=previous.get(old.code)??structuredClone(old)
    previous.set(old.code,detach(copy,player.id))
   }
-  const room={code:g.code,host:g.host,kind:g.kind,rev:g.rev,startRev:g.rev+1,
-   seats:g.players.map(({id,name,bot})=>({id,name,bot})),
-   game:newGame[g.kind]()}
-  schedule(room)
+  const room={code:g.code,host:g.host,kind:g.kind,rev:g.rev,
+   seats:g.players.map(({id,name,bot})=>({id,name,bot}))}
+  beginRound(room)
   transfer(room,previous,true)
  }
- return {request,findSeat,blockers,leaveActive,startFromLobby,has:code=>tables.has(code)}
+ return {request,findSeat,blockers,leaveActive,startFromLobby,stageNickname,has:code=>tables.has(code)}
 }

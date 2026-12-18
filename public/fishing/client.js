@@ -71,6 +71,7 @@ async function call(cmd='view',extra={}){
   const old=g,oldCast=cast
   if(user&&user.id!==data.user.id)return location.reload()
   p=data.p??p;g=data.room;user=data.user
+  AccountPanel.setUser(user)
   me=g?.players.find(m=>m.id===user.id)
   live=g?.phase==='fishing';host=g?.host===user.id;cast=g?.cast
   site=R.sites[g?.site??0]

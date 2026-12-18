@@ -34,7 +34,7 @@ function utilityPreview(){
  }).join('')
 }
 const airportRules='掷骰停在自己名下的机场，可选择飞往另一座机场。两座都是自己的免费飞，目的地无人持有付银行 500，目的地属于对手付对方 1,000。票款需有足够现金，超时默认不飞。伦敦飞夏威夷会跨过起点，飞越不领奖。夏威夷飞伦敦后，继续掷骰经过或停在起点可正常领奖。抵达后不收租、不能连飞。无人机场可按双倍地价买下，放弃或超时则结束回合。'
-$('#rules').onclick=()=>show('游戏规则','<p>经典款 2–4 人，全球款 2–8 人。房主开局前选择地图，全球款在岔路口选择路线，保留剩余步数。超时由系统随机选路，停在岔路格时下次掷骰后再选。注册登录后创建房间，把邀请链接或六位房间号发给朋友。房主也能添加电脑。</p><h3>沿棋盘路线前进</h3><p>开局每人 '+(g?.startCash??10000).toLocaleString()+' 金币。每回合掷一次。经典款掷一枚骰子，全球款同时掷两枚，按总点数前进 2–12 格。掷骰经过或停在起点领 '+(g?.passBonus??2000).toLocaleString()+' 金币，开局站在起点不领。两项金额均由房主在开局前设置。机会、命运各有 12 张牌，落地自动抽取。</p><h3>特殊格</h3><p>所得税和财产税每次固定收取 700 金币。停在监狱只探访，进牢则随机跳过接下来 1–5 轮，每轮自动扣减一次。服刑期间其他玩家停在其名下的国家、机场和公共事业均免租，出狱后恢复。免费停车场不收费。</p><p>机场和公共事业可购买，租金固定，不能盖房。</p><h3>水电费</h3><p>'+utilityRules+'</p><h3>机场起飞</h3><p>'+airportRules+'</p><h3>收租机制</h3><p>停在无人拥有的国家可以购买。对手停在你的国家要付租金。买地后再次停在这块空地才能盖房。盖好后每次停在这里可升级一次，最多升级三次。路过不触发。</p><p>盖房费为原地价的 50%，每次升级费用比上一次建设费提高 30%，逐档四舍五入。空地租金为地价的 30%，盖房后为地价的 50%。每次升级后，基础租金比上一档提高 30%，逐档四舍五入到整数金币。</p><b>中国 · 地价 3,600 金币</b>'+(tiles?priceTable(tiles[1]):'')+'<p>本次费用由地主支付。同时持有中国和俄罗斯，两国各级租金提高 50%。同时持有美国和日本，两国各级租金提高 30%。</p><p>美国地主停在对手的日本或韩国时只付一半租金。买入无人持有的日本或韩国享七折，盖房和升级按原价。金额四舍五入到整数金币。</p><h3>结算</h3><p>现金可以为负，仍可收租、领起点奖励，租金和罚款照常全额扣除。买地、盖房、升级和付费乘机需要足额现金。净资产等于现金加所有地产的实际累计投入。负债上限为地产投入的 20%，向下取整。欠款等于上限时仍可继续，超过才清算出局。破产玩家排在所有未破产玩家之后。名下房屋和等级全部清除，地皮、机场和公共事业恢复待售。其他玩家停在该格时可以重新购买。每位在场玩家依次行动一次算一轮，服刑跳过也计入。达到房主设定的轮数后，按净资产从高到低排名，同分并列。房主可发起 20 秒结束投票，房主自动投同意，其他真人玩家各投一票，未投算弃权。同意多于不同意时按净资产结算，平票继续。不限轮数或提前只剩一名玩家时，最后一名未破产的玩家获胜。</p><p>掷骰限时 40 秒，投资限时 18 秒。超时自动掷骰。手动模式超时默认放弃投资或起飞。点击托管后，电脑会代替你掷骰、投资和选择免费航班，点击取消托管即可接手。断线后重新登录可回局，主动离开则交给电脑，最后一名真人离开时解散。</p>')
+$('#rules').onclick=()=>show('游戏规则','<p>经典款 2–4 人，全球款 2–8 人。房主开局前选择地图，全球款在岔路口选择路线，保留剩余步数。超时由系统随机选路，停在岔路格时下次掷骰后再选。注册登录后创建房间，把邀请链接或六位房间号发给朋友。房主也能添加电脑。</p><h3>沿棋盘路线前进</h3><p>开局每人 '+(g?.startCash??10000).toLocaleString()+' 金币。每回合掷一次。经典款掷一枚骰子，全球款同时掷两枚，按总点数前进 2–12 格。掷骰经过或停在起点领 '+(g?.passBonus??2000).toLocaleString()+' 金币，开局站在起点不领。两项金额均由房主在开局前设置。机会、命运各有 12 张牌，落地自动抽取。启用 DeepSeek 后，模型根据匿名地产、房屋、机场及水电资产，从候选事件中选择实际执行的奖励或惩罚，金币按显示规则自动结算。</p><h3>特殊格</h3><p>所得税和财产税每次固定收取 700 金币。停在监狱只探访，进牢则随机跳过接下来 1–5 轮，每轮自动扣减一次。服刑期间其他玩家停在其名下的国家、机场和公共事业均免租，出狱后恢复。免费停车场不收费。</p><p>机场和公共事业可购买，租金固定，不能盖房。</p><h3>水电费</h3><p>'+utilityRules+'</p><h3>机场起飞</h3><p>'+airportRules+'</p><h3>收租机制</h3><p>停在无人拥有的国家可以购买。对手停在你的国家要付租金。买地后再次停在这块空地才能盖房。盖好后每次停在这里可升级一次，最多升级三次。路过不触发。</p><p>盖房费为原地价的 50%，每次升级费用比上一次建设费提高 30%，逐档四舍五入。空地租金为地价的 30%，盖房后为地价的 50%。每次升级后，基础租金比上一档提高 30%，逐档四舍五入到整数金币。</p><b>中国 · 地价 3,600 金币</b>'+(tiles?priceTable(tiles[1]):'')+'<p>本次费用由地主支付。同时持有中国和俄罗斯，两国各级租金提高 50%。同时持有美国和日本，两国各级租金提高 30%。</p><p>美国地主停在对手的日本或韩国时只付一半租金。买入无人持有的日本或韩国享七折，盖房和升级按原价。金额四舍五入到整数金币。</p><h3>结算</h3><p>现金可以为负，仍可收租、领起点奖励，租金和罚款照常全额扣除。买地、盖房、升级和付费乘机需要足额现金。净资产等于现金加所有地产的实际累计投入。负债上限为地产投入的 20%，向下取整。欠款等于上限时仍可继续，超过才清算出局。破产玩家排在所有未破产玩家之后。名下房屋和等级全部清除，地皮、机场和公共事业恢复待售。其他玩家停在该格时可以重新购买。每位在场玩家依次行动一次算一轮，服刑跳过也计入。达到房主设定的轮数后，按净资产从高到低排名，同分并列。房主可发起 20 秒结束投票，房主自动投同意，其他真人玩家各投一票，未投算弃权。同意多于不同意时按净资产结算，平票继续。不限轮数或提前只剩一名玩家时，最后一名未破产的玩家获胜。</p><p>掷骰限时 40 秒，投资限时 18 秒。超时自动掷骰。手动模式超时默认放弃投资或起飞。点击托管后，电脑会代替你掷骰、投资和选择免费航班，点击取消托管即可接手。断线后重新登录可回局，主动离开则交给电脑，最后一名真人离开时解散。</p>')
 function btn(op,label,cls='',extra=''){return '<button class="'+cls+'" data-op="'+op+'" '+extra+'>'+label+'</button>'}
 const row=s=>'<div class="row">'+s+'</div>'
 function track(width,height){
@@ -254,7 +254,9 @@ function render(){
  const heading=rolling?who:tiles[cur.pos].name+(cur.jailed?' · 停 '+cur.jailed+' 轮':'')
  let text=rolling?(mine?(mapId==='global'?'点击掷双骰':'点击骰子出发'):'等待对方掷骰'):buying?offerInfo(cur):g.history[0]
  let action=''
- if(g.phase==='fork'){
+ if(g.phase==='event'){
+  text='<div class="eventPending"><span class="eventSpinner" aria-hidden="true"></span>正在根据当前地产、房屋及经营情况生成'+(g.pendingEvent?.category||'事件')+'，请稍等</div>'
+ }else if(g.phase==='fork'){
   text='还剩 '+g.stepsLeft+' 步 · '+(mine?'选择路线':'等待 '+cur.name+' 选路')
   action=branchOptions(cur,mine)
  }else if(g.phase==='flight'){
@@ -268,6 +270,10 @@ function render(){
   const label=(g.plots[cur.pos]?g.offer.label:'购买'+tiles[cur.pos].name)+' '+g.offer.cost
   if(mine)action=row(btn('pass',g.arrival?'不购买':'放弃')+btn('buy',label,'primary'))
   else text+='<div>等待对方决定</div>'
+ }else if(g.phase==='end'&&g.lastEvent?.seq===g.seq&&g.lastEvent.slot===cur.slot){
+  const e=g.lastEvent,positive=e.amount>0
+  text='<div class="monopolyEvent"><div class="eventSource">'+e.source+' · '+e.category+'</div><b>'+e.title+'</b><strong class="'+(positive?'eventGain':'eventLoss')+'">'+(positive?'+':'−')+Math.abs(e.amount).toLocaleString()+' 金币</strong><p>'+e.description+'</p><small>'+e.rule+'</small></div>'
+  if(mine)action=btn('end',cur.insolvent?'破产清算':'结束回合','endTurn')
  }else if(!rolling&&mine)action=btn('end',cur.insolvent?'破产清算':'结束回合','endTurn')
  if(g.phase==='end'&&cur.insolvent)text+='<div class="bankrupt">欠款 '+Math.abs(cur.money).toLocaleString()+' · 破产清算</div>'
  $('#message').innerHTML='<div class="turnBody">'+face+'<div class="turnText"><b>'+heading+'</b><div>'+text+'</div></div></div>'+action
@@ -279,7 +285,7 @@ function render(){
  if(mapId==='global'){
   panel.insertAdjacentHTML('afterbegin',row(btn('zoom',$('#islandSurface').classList.contains('zoomed')?'缩小地图':'放大地图','mapZoom')+btn('labels',$('#islandSurface').classList.contains('scenic')?'显示地名':'隐藏地名','mapZoom')))
  }
- if(host&&!g.vote)panel.insertAdjacentHTML('beforeend',btn('startVote','结束游戏','finishVote full'))
+ if(host&&!g.vote&&g.phase!=='event')panel.insertAdjacentHTML('beforeend',btn('startVote','结束游戏','finishVote full'))
 }
 let throwView=null
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))

@@ -55,6 +55,17 @@
 .boardApp .rankRow>svg{width:28px;height:28px;max-width:28px;max-height:28px}
 .boardApp .rankRow{grid-template-columns:21px 28px minmax(0,1fr) max-content}
 .boardApp #toast{background:#243b49;border:1px solid #b89860;color:#f1d39a}
+.monopolyEvent{text-align:left;line-height:1.45}
+.monopolyEvent .eventSource{font-size:1.25cqw;letter-spacing:.06em;color:#b5ccd2;margin-bottom:.3cqw}
+.monopolyEvent .eventGain,.monopolyEvent .eventLoss{display:block;font-size:3cqw;margin:.2cqw 0;color:#8edbb2}
+.monopolyEvent .eventLoss{color:#ffb1a0}
+.monopolyEvent p{font-size:1.7cqw;color:#e1ebec;margin:.4cqw 0}
+.monopolyEvent small{font-size:1.4cqw;color:#b5ccd2;display:block}
+.eventPending{display:flex;align-items:center;gap:.9cqw;color:#f1d39a}
+.eventSpinner{width:1.8cqw;height:1.8cqw;flex:none;border:.2cqw solid #8c774b;border-top-color:#ffe097;border-radius:50%;animation:eventSpin .85s linear infinite}
+@keyframes eventSpin{to{transform:rotate(360deg)}}
+@media(max-width:600px){.monopolyEvent .eventSource,.monopolyEvent small{font-size:2.2cqw}.monopolyEvent p{font-size:2.7cqw}.monopolyEvent .eventGain,.monopolyEvent .eventLoss{font-size:4.4cqw}.eventSpinner{width:3cqw;height:3cqw}}
+@media(prefers-reduced-motion:reduce){.eventSpinner{animation:none}}
 .boardApp .seatWarning{background:#4c3828;color:#f8dfb5}
 .tabletopShell body{background:radial-gradient(ellipse at 50% 48%,#1c4444,#101d2a 78%);color:var(--club-text)}
 .tabletopShell body.indigo{background:radial-gradient(ellipse at 50% 48%,#25364e,#101d2a 78%)}

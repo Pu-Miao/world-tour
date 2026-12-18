@@ -139,7 +139,7 @@ docker compose logs --tail=60 proxy
 
 ## DeepSeek 事件文案
 
-大富翁的机会和命运卡可选用 DeepSeek 写文案。抽卡顺序、金币正负与金额仍由原牌库决定。服务端只发送卡片类型、原事件名称和奖励或扣款方向，不发送玩家、房间或余额。提示词在 event-writer.js 中。
+大富翁的机会和命运卡可选用 DeepSeek 参与实际事件决策。两组牌库各有 12 张不重复事件，每次抽卡从剩余候选中随机提供最多三张。服务器依据当前玩家的国家地产、房屋及升级、机场和水电资产，计算每个候选的金币变动，模型依据匿名经营情况挑选一项并返回简短原因。服务器验证选择后真实结算金币，不发送玩家、房间或余额。提示词在 event-writer.js 中。
 
 本地 Node.js 24 可把密钥写入项目 .env 后运行 node --env-file=.env server.js。已有服务要重新启动。Docker Compose 新部署的配置已读取 DEEPSEEK_API_KEY 和可选的 DEEPSEEK_MODEL（默认 deepseek-flash）。在服务器原部署目录的 .env 增加以下配置，保留已有 DOMAIN。
 
@@ -157,4 +157,11 @@ DEEPSEEK_MODEL=deepseek-flash
 
 先更新游戏版本，再执行 docker compose up -d --no-deps game，使容器读取新变量。密钥仅保存在服务端，不上传到聊天或提交进 Git。密钥留空可关闭。
 
-服务器首次遇到不同的卡片时，在后台尝试生成三条文案并保存在内存，下次抽到同一张卡时轮换使用。首次抽卡、请求超时、限流或模型输出无法校验时仍用内置文案，不延迟回合。服务重启后会重新生成。容器需要能访问 https://api.deepseek.com。
+启用 DeepSeek 时，抽卡后地图中间显示事件选择状态，最长等待 9 秒。模型选定后展示事件名称、实际金币奖励或扣款、计算依据及来源。请求失败、超时或选择无效时自动结算内置随机候选。未配置密钥时立即结算。容器需要能访问 https://api.deepseek.com。
+
+使用现有容器的真实密钥、模型及实际牌库验证机会和命运选择，测试仅操作示例对局。
+
+```bash
+docker compose exec -T game node event-writer.js luck
+docker compose exec -T game node event-writer.js fate
+```

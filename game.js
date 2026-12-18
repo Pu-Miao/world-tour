@@ -1,4 +1,4 @@
-const {eventTitle}=require('./event-writer')
+const {hasEventAI}=require('./event-writer')
 const route=[
  ['起点','go'],['中国',3600,0],['韩国',1000,0],['机会','luck'],['澳大利亚',1600,1],
  ['夏威夷机场',2000,6,'airport'],['命运','fate'],['埃及',2000,1],['南非',2200,1],['监狱','jail'],
@@ -52,15 +52,100 @@ for(const {tiles:board} of Object.values(maps)){
 }
 const boardFor=g=>maps[g.map||'classic'].tiles
 const decks={
- luck:[['贸易分红',900],['航班延误',-500],['投资获利',1200],['补缴关税',-700],['旅行奖励',600],['行李超重',-200],['抽奖中奖',800],['修理汽车',-400],['机票退款',300],['展会签约',1000],['酒店超支',-350],['交通补贴',300]],
- fate:[['生日礼金',400],['医院账单',-300],['遗产到账',1000],['奖学金',600],['公益捐款',-200],['房屋维修',-450],['保险赔偿',700],['搬家费用',-350],['稿费到账',500],['街区义卖',300],['丢失钱包',-500],['交通补贴',300]]
+ luck:[
+  ['地产经营分红',500,'lands',150,1400,'国家地产经营带来分红',['地产','分红']],
+  ['航班改签费用',-500,null,0,500,'临时调整行程需支付机场改签费',['航班','机场']],
+  ['住宅建设补贴',500,'houses',200,1500,'住宅建设项目获得经营补贴',['房屋','住宅','建设']],
+  ['城市临时关税',-700,null,0,700,'跨境经营需缴纳城市临时关税',['关税','经营']],
+  ['交通通行奖励',600,null,0,600,'城市交通发展发放通行奖励',['交通','通行']],
+  ['地产投标手续费',-200,'lands',50,600,'地产竞标与投资手续产生费用',['地产','投标']],
+  ['机场运营奖励',400,'airports',200,800,'城市航空发展计划发放运营奖励',['机场','航空']],
+  ['公用设施检修费',-300,'utilities',150,600,'公用基础设施临时检修产生费用',['水电','设施','检修']],
+  ['机场交通补偿',300,null,0,300,'城市交通管理部门发放出行补偿',['机场','交通']],
+  ['房屋升级投资收益',500,'upgrades',100,1300,'已投入的住宅升级项目产生投资收益',['房屋','升级','投资']],
+  ['物业经营管理费',-350,'houses',100,950,'住宅物业经营产生管理费用',['物业','管理']],
+  ['水电发展补贴',300,'utilities',200,700,'城市公用事业发展项目发放补贴',['水电','公用','设施']]
+ ],
+ fate:[
+  ['城市地产保险赔付',400,'lands',100,1000,'城市地产经营保险发放赔偿',['地产','保险']],
+  ['房产临时检查费',-300,'lands',100,1100,'城市房产登记与检查产生费用',['房产','地产','检查']],
+  ['城市招商奖励',1000,null,0,1000,'城市招商项目发放经营奖励',['招商','城市']],
+  ['住宅租赁补贴',400,'houses',150,1000,'住宅租赁市场发放经营补贴',['住宅','租金','租赁']],
+  ['商业行政罚款',-200,null,0,200,'经营手续未及时办理产生行政罚款',['商业','经营','罚款']],
+  ['房屋突发维修费',-250,'houses',200,1450,'住宅物业临时维修产生费用',['房屋','住宅','维修']],
+  ['设施保险补偿',500,'utilities',100,700,'城市公用事业保险发放补偿',['设施','水电','保险']],
+  ['机场设施摊缴费',-350,'airports',150,650,'机场设施维护产生摊缴费用',['机场','设施']],
+  ['物业经营返款',500,null,0,500,'城市物业经营项目结算返款',['物业','经营']],
+  ['城市租赁奖励',300,'upgrades',100,900,'城市租赁项目向住宅经营者发放奖励',['租赁','住宅']],
+  ['市场经营亏损',-500,'lands',100,1300,'地产市场临时波动产生经营损失',['地产','市场','亏损']],
+  ['基础设施发展奖励',300,null,0,300,'城市基础设施项目发放发展奖励',['基础设施','城市']]
+ ]
 }
-function draw(g,p,t){
+const eventLabels={lands:'国家地产',houses:'已建房屋',upgrades:'房屋升级次数',airports:'机场',utilities:'公用事业'}
+const unownedEvents={
+ lands:[['城市创业补贴','城市招商计划向新投资者发放创业补贴',['城市','创业','招商']],['城市经营登记费','办理经营登记产生行政费用',['经营','登记']]],
+ houses:[['住宅筹备补贴','城市住宅开发计划发放筹备补贴',['住宅','开发']],['公共物业维护费','城市公共物业维护产生临时费用',['物业','维护']]],
+ upgrades:[['建筑改造筹备补贴','城市建筑改造计划发放筹备补贴',['建筑','改造']]],
+ airports:[['航空出行补贴','公共航空交通发展项目发放出行补贴',['航空','交通']],['机场公共服务费','跨境旅行需要缴纳机场公共服务费',['机场','交通']]],
+ utilities:[['公用事业发展补贴','城市公用事业建设项目发放补贴',['公用','事业','设施']],['公共设施维护费','城市公共设施维护产生费用',['设施','维护']]]
+}
+function eventContext(g,p){
+ const tiles=boardFor(g),counts={lands:0,houses:0,upgrades:0,airports:0,utilities:0}
+ g.plots.forEach((plot,i)=>{
+  if(plot?.owner!==p.id)return
+  const type=tiles[i].type
+  if(type==='land'){
+   counts.lands++
+   if(plot.level>1)counts.houses++
+   counts.upgrades+=Math.max(0,plot.level-2)
+  }else if(type==='airport')counts.airports++
+  else if(type==='utility')counts.utilities++
+ })
+ return {map:maps[g.map||'classic'].name,round:g.round,...counts}
+}
+function eventOption(type,index,context){
+ const [title,base,field,unit,cap,description,keywords]=decks[type][index]
+ if(field&&!context[field]){
+  const [newTitle,newDescription,newKeywords]=unownedEvents[field][base>0?0:1]
+  return {id:type+'-'+index,index,title:newTitle,amount:base,rule:'固定 '+Math.abs(base)+' 金币',description:newDescription,keywords:newKeywords}
+ }
+ const amount=Math.sign(base)*Math.min(cap,Math.abs(base)+(field?context[field]*unit:0))
+ const rule=field?'基础 '+Math.abs(base)+' + '+eventLabels[field]+' '+context[field]+' × '+unit+'，上限 '+cap:'固定 '+Math.abs(base)+' 金币'
+ return {id:type+'-'+index,index,title,amount,rule,description,keywords}
+}
+function prepareEvent(g,p,t){
  const deck=decks[t.type],pile=g[t.type+'Pile']??=[]
  if(!pile.length)pile.push(...deck.map((_,i)=>i))
- const [title,v]=deck[pile.splice(randomInt(pile.length),1)[0]]
- const copy=eventTitle(t.name,title,v)
- p.money+=v;log(g,t.name+' · '+copy+' '+(v>0?'+':'')+v)
+ const indexes=pile.slice(),context=eventContext(g,p),options=[]
+ while(indexes.length&&options.length<3){
+  const index=indexes.splice(randomInt(indexes.length),1)[0]
+  options.push(eventOption(t.type,index,context))
+ }
+ return {id:randomUUID(),type:t.type,category:t.name,slot:p.slot,seq:g.seq,context,options}
+}
+function resolveEvent(g,answer){
+ const event=g.pendingEvent
+ if(!event||g.phase!=='event')return false
+ const p=g.players[g.turn]
+ if(!p||p.slot!==event.slot)return false
+ const card=event.options.find(option=>option.id===answer?.id)||event.options[0]
+ const ai=!!answer&&card.id===answer.id
+ const pile=g[event.type+'Pile']
+ const index=pile.indexOf(card.index)
+ check(index>=0,'事件卡已结算')
+ pile.splice(index,1)
+ const reason=ai?answer.reason:card.description
+ p.money+=card.amount
+ g.lastEvent={category:event.category,title:card.title,description:reason,amount:card.amount,rule:card.rule,source:ai?'DeepSeek':'内置牌库',slot:p.slot,seq:event.seq}
+ delete g.pendingEvent
+ phase(g,'end')
+ log(g,p.name+' 抽到'+event.category+' · '+card.title+' '+(card.amount>0?'+':'')+card.amount+' 金币（'+card.rule+'）')
+ return true
+}
+function draw(g,p,t){
+ g.pendingEvent=prepareEvent(g,p,t)
+ phase(g,'event')
+ if(!hasEventAI())resolveEvent(g)
 }
 const defaultCash=10000,defaultBonus=2000
 const {randomInt,randomUUID}=require('node:crypto')
@@ -121,7 +206,7 @@ function invest(g,p){
  log(g,p.name+' 在'+t.name+action+(!a&&cost<t.price?'（美国地主七折）':'')+' −'+cost+'，租金 '+rent(g,i))
 }
 function check(ok,msg='当前无法执行该操作'){if(!ok)throw Error(msg)}
-function phase(g,v){g.phase=v;g.until=Date.now()+({roll:40000,fork:18000,buy:18000,flight:18000,end:4000}[v]||0)}
+function phase(g,v){g.phase=v;g.until=Date.now()+({roll:40000,fork:18000,buy:18000,flight:18000,event:9000,end:4000}[v]||0)}
 function debtStatus(g,p){
  const value=holdings(g,p)
  const debtLimit=Math.floor(value/5)
@@ -245,6 +330,7 @@ function next(g){
 function move(g,p,dice){
  g.dice=dice
  g.seq++
+ delete g.lastEvent
  g.stepsLeft=dice.reduce((a,b)=>a+b,0)
  g.trail=[]
  log(g,p.name+' 掷出 '+dice.join('+')+'，前进 '+g.stepsLeft+' 格')
@@ -339,6 +425,7 @@ function play(g,id,a){
 }
 function auto(g){
  const p=g.players[g.turn]
+ if(g.phase==='event')return resolveEvent(g)
  if(g.phase==='fork'){
   const options=islands[p.pos].next
   return play(g,p.id,{op:'branch',to:options[randomInt(options.length)].to})
@@ -350,4 +437,4 @@ function auto(g){
  }
  play(g,p.id,{op:g.phase==='roll'?'roll':g.phase==='end'?'end':p.money>=g.offer.cost+500?'buy':'pass'})
 }
-module.exports={startVote,castVote,tally,resolveVote,landingRent,debtStatus,standings,utilityBill,usDiscount,rentDue,priceAt,holdings,flightInfo,maps,boardFor,play,auto,tiles,defaultCash,defaultBonus,player,worth,rent,phase,check,log}
+module.exports={startVote,castVote,tally,resolveVote,landingRent,debtStatus,standings,utilityBill,usDiscount,rentDue,priceAt,holdings,flightInfo,maps,boardFor,play,auto,tiles,defaultCash,defaultBonus,player,worth,rent,phase,check,log,prepareEvent,resolveEvent}

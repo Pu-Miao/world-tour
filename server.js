@@ -1,5 +1,6 @@
 const http=require('node:http'),fs=require('node:fs'),crypto=require('node:crypto'),{promisify}=require('node:util')
-const {startVote,castVote,tally,resolveVote,landingRent,standings,play,auto,utilityBill,usDiscount,rentDue,priceAt,flightInfo,maps,boardFor,defaultCash,defaultBonus,player,debtStatus,rent,phase,check,log}=require('./game')
+const {startVote,castVote,tally,resolveVote,landingRent,standings,play,auto,utilityBill,usDiscount,rentDue,priceAt,flightInfo,maps,boardFor,defaultCash,defaultBonus,player,debtStatus,rent,phase,check,log,resolveEvent}=require('./game')
+const {hasEventAI,chooseEvent}=require('./event-writer')
 const capacities={mahjong:4,landlord:3,fishing:8}
 function capacityOf(g){return capacities[g.kind]??maps[g.map].capacity}
 const dir=process.env.DATA_DIR||'data'
@@ -68,12 +69,32 @@ for(const g of rooms.values()){
 const cardTables=require('./tables')(db,rooms)
 const fishing=require('./fishing')(db,rooms)
 const farm=require('./farm')(db)
+const eventRequests=new Set()
 const token=()=>crypto.randomBytes(32).toString('hex')
 function save(g,keepTimer=false){
  if(!keepTimer)g.rev++
  g.updated=Date.now()
  if(!keepTimer)g.botAt=g.updated+(g.players[g.turn]?.managed?900:2100)
  run('INSERT OR REPLACE INTO rooms VALUES(?,?)',g.code,JSON.stringify(g));rooms.set(g.code,g)
+}
+function settleEvent(g,eventId,answer){
+ if(rooms.get(g.code)!==g||g.phase!=='event'||g.pendingEvent?.id!==eventId)return
+ if(!resolveEvent(g,answer))return
+ if(g.lastEvent.source==='DeepSeek')console.info('[DeepSeek] '+g.lastEvent.category+' · '+g.lastEvent.title+' '+g.lastEvent.amount+' 金币')
+ save(g)
+}
+function processEvent(g){
+ const event=g.pendingEvent
+ if(!event){phase(g,'end');save(g);return}
+ if(!hasEventAI()||Date.now()>=g.until){settleEvent(g,event.id);return}
+ if(eventRequests.has(event.id))return
+ eventRequests.add(event.id)
+ chooseEvent(event).then(answer=>{
+  settleEvent(g,event.id,Date.now()<g.until?answer:undefined)
+ }).catch(error=>{
+  console.warn('[DeepSeek] '+(error.message||'请求失败')+'，按内置候选事件结算')
+  settleEvent(g,event.id)
+ }).finally(()=>eventRequests.delete(event.id))
 }
 function lobby(code,u,players=[player(u.id,u.name,0)],startCash=defaultCash,passBonus=defaultBonus,map='classic',settings={},roundLimit=0){
  return {code,kind:'board',map,settings,roundLimit,host:u.id,players,passBonus,startCash,phase:'lobby',turn:0,round:1,seq:0,rev:0,plots:Array(maps[map].tiles.length).fill(null),dice:[],history:[]}
@@ -206,6 +227,7 @@ function state(u){
  const poll=vote?{id:vote.id,...tally(vote),choice:vote.votes[u.id],
   seconds:Math.max(0,Math.ceil((vote.deadline-Date.now())/1000))}:null
  return {user:u,game:g&&{...g,
+  pendingEvent:g.pendingEvent?{id:g.pendingEvent.id,category:g.pendingEvent.category}:null,
   busySeats:busySeats.map(p=>p.id),
   previous:busySeats.some(p=>p.id===u.id)?{code:table.code,kind:table.kind}:null,
   vote:poll,flight:flightInfo(g),capacity:capacityOf(g),
@@ -222,6 +244,7 @@ setInterval(()=>{
  for(let g of rooms.values()){
  if(Date.now()-g.updated>86400000*7){rooms.delete(g.code);run('DELETE FROM rooms WHERE code=?',g.code);continue}
  if(g.vote){if(resolveVote(g))save(g);continue}
+ if(g.phase==='event'){processEvent(g);continue}
  const current=g.players[g.turn]
  const due=Date.now()>=g.until||((current?.bot||current?.managed)&&Date.now()>=g.botAt)
  if(['roll','fork','buy','flight','end'].includes(g.phase)&&due){auto(g);save(g)}

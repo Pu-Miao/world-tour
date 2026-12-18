@@ -51,7 +51,7 @@ const zoneColors=['#e55343','#e38c23','#ad5fd1','#267fbd','#e36c92','#27976a','#
 function board(){
  const global=mapId==='global'
  $('#board').classList.toggle('global',global)
- document.querySelectorAll('#board .tile,#board .pin,#islandSurface').forEach(el=>el.remove())
+ document.querySelectorAll('#board .tile,#islandSurface').forEach(el=>el.remove())
  let surface=$('#board')
  if(global){
   surface=document.createElement('div')
@@ -59,10 +59,9 @@ function board(){
   surface.innerHTML='<svg id="routesLayer" viewBox="0 0 1536 1024" aria-hidden="true"></svg>'
   $('#board').append(surface)
  }
- $('#title').innerHTML=global?'环球之旅<small>51 COUNTRIES</small>'+btn('atlas','查看 51 国图鉴','atlasOpen')+'<div id="progress"></div>':'<span>经典款大富翁</span><small>环球地产棋盘</small>'
+ $('#title').innerHTML=global?'环球之旅<small>51 COUNTRIES</small>'+btn('atlas','查看 51 国图鉴','atlasOpen')+'<div id="progress"></div>':'<span>经典款大富翁</span>'
 
  tiles.forEach((t,i)=>{
- if(!global&&t.type==='land')addPin(t,i)
  const b=document.createElement('button')
  b.className='tile '+t.type
  b.id='t'+i
@@ -168,12 +167,6 @@ function paint(){
  b.classList.remove('routeA','routeB','routeC','destination')
  b.classList.toggle('owned',!!owner)
  b.classList.toggle('here',!!g&&g.phase!=='lobby'&&g.phase!=='over'&&g.players[g.turn]?.pos===i)
- if(t.type==='land'&&mapId==='classic'){
- let pin=$('#pin'+i)
- pin.classList.toggle('held',!!owner)
- pin.style.setProperty('--pin',owner?palette[owner.slot]:palette[t.zone])
- pin.title=t.name+' · '+(owner?owner.name+' · 租金 '+a.rent:'待售 '+t.price)
- }
  if(t.price){b.style.setProperty('--owner',palette[owner?.slot]||'');b.querySelector('small').innerHTML=owner?(owner.jailed?'免租':t.type!=='land'?'租 '+a.rent:a.level===1?'空地':house+(a.level===2?'已盖房':(a.level-2)+'/3')):t.price}
  b.querySelector('span').innerHTML=!g||g.phase==='lobby'?'':g.players.filter(p=>!p.out&&p.pos===i).map(p=>'<i title="'+p.name+'" style="--player:'+palette[p.slot]+'" class="'+(g.players[g.turn]===p?'active':'')+'">'+avatar(p.slot)+'</i>').join('')
  })
@@ -626,13 +619,6 @@ function animateMove(prev){
  token.style.position='relative';token.style.zIndex=3
  token.animate(path,{duration:Math.min(1200,steps*155),easing:'ease-in-out'})
 
-}
-const positions={中国:[515,207],日本:[583,218],韩国:[553,206],澳大利亚:[579,345],埃及:[371,254],南非:[370,348],阿根廷:[214,356],法国:[328,194],西班牙:[306,218],英国:[305,169],意大利:[356,224],瑞士:[352,192],俄罗斯:[473,157],美国:[135,201]}
-function addPin(t,i){
- const b=document.createElement('button'),[x,y]=positions[t.name]
- b.id='pin'+i;b.className='pin';b.style.left=x/7+'%';b.style.top=y/5+'%';b.onclick=()=>detail(i)
- b.setAttribute('aria-label','查看'+t.name)
- $('#center').append(b)
 }
 function offerInfo(cur){
  const a=g.plots[cur.pos]

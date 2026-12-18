@@ -36,12 +36,6 @@ dialog{width:min(430px,94vw);max-height:85vh;overflow:auto}dialog::backdrop{back
 
 #title{margin-top:1.3cqw;font-size:4.2cqw}
 
-.pin{position:absolute;transform:translate(-50%,-50%);width:1.9cqw;height:1.9cqw;border-radius:50%;padding:0;background:var(--pin);border:.34cqw solid white;box-shadow:0 .25cqw .3cqw #155c8266}
-
-.pin:hover,.pin.held{transform:translate(-50%,-50%) scale(1.28);z-index:1}
-
-.pin.held{box-shadow:0 0 0 .3cqw #214361,0 0 0 .5cqw white}
-
 .land svg.flag{width:55%;height:auto;border-radius:.35cqw;box-shadow:0 1px 3px #192d4844;margin-bottom:.62cqw}
 
 .tile small svg{width:1.88cqw;height:1.65cqw;margin:0 .07cqw}
@@ -153,8 +147,6 @@ h1{font-size:24px}
 #message .endTurn{margin-top:1.2cqw;width:100%}
 
 .recent{text-align:left;color:#456782;margin:10px 0;overflow-wrap:anywhere}
-
-#message:not(:empty)~.pin{visibility:hidden}
 
 @media(max-width:650px){
 

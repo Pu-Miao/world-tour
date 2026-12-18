@@ -284,9 +284,9 @@ http.createServer(async(req,res)=>{
  res.setHeader('Content-Type','image/svg+xml');res.setHeader('Cache-Control','public,max-age=86400')
  return res.end(fs.readFileSync(__dirname+'/public'+path))
  }
- if(path==='/islands.png'||path==='/game-covers.png'){
+ if(path==='/classic-islands.webp'||path==='/islands.png'||path==='/game-covers.png'){
   res.setHeader('Cache-Control','public,max-age=86400')
-  res.setHeader('Content-Type','image/png')
+  res.setHeader('Content-Type',path.endsWith('.webp')?'image/webp':'image/png')
   return fs.createReadStream(__dirname+'/public'+path).on('error',()=>{res.statusCode=404;res.end()}).pipe(res)
  }
  if(Object.hasOwn(assets,path)){

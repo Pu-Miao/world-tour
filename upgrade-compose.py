@@ -18,7 +18,7 @@ method:'POST',headers:{'content-type':'application/json'},body:'{"op":"state","i
 }).then(r=>r.json()).then(({maps})=>{
  for(const name of ['classic','global']){
   const t=maps[name].tiles
-  if(name==='global'&&maps[name].roads?.length!==68)throw Error('missing island routes')
+  if(name==='global'&&maps[name].roads?.length!==t.length)throw Error('missing island routes')
   if(t.find(c=>c.name==='中国').rents.join(',')!=='1080,1800,2340,3042,3955' ||
      t.find(c=>c.name==='中国').costs.join(',')!=='3600,1800,2340,3042,3955' ||
      t.find(c=>c.name==='中国').bonus!==50 || t.find(c=>c.name==='美国').bonus!==30 ||

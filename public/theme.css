@@ -5,6 +5,55 @@
  --club-primary:linear-gradient(#f6d789,#d29d48);
  --club-fish:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 54'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 29c12-20 33-20 46-6-6 15-18 23-31 19' stroke='%23f0ce8e' stroke-width='3'/%3E%3Cpath d='M3 37c12-8 21-4 32 2 9 5 16 7 25 0M5 46c10-7 18-5 28 0 10 5 19 6 27 0' stroke='%2356a5b0' stroke-width='4'/%3E%3Ccircle cx='45' cy='22' r='2.5' fill='%23f0ce8e' stroke='none'/%3E%3C/g%3E%3C/svg%3E")
 }
+#board:not(.global){grid-template-columns:repeat(12,minmax(0,1fr))}
+#board:not(.global) #center{grid-column:2/12}
+#board .tile.market{background:#14573e;color:#fbdf9a;font-weight:800}
+#board.global button.tile.market{background:#14573e;color:#fbdf9a;border-color:#f5d798;z-index:5}
+.boardApp #panel>#message.stockMessage:not(:empty){padding:14px;text-align:left;color:#f2dfb3}
+.stockMessage>b{display:block;font-size:19px}
+.stockMessage p{margin:6px 0;color:#eef4ef}
+.stockMessage small{display:block;color:#b9cfd5;margin-top:6px}
+.marketRounds,.marketPoints,.marketControls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.marketRounds>span{background:#102a36;border:1px solid #527381;border-radius:5px;padding:5px;text-align:center}
+.marketRounds small{margin:0;font-size:11px;white-space:nowrap}
+.stockMessage .marketHit{color:#8de6b3}
+.stockMessage .marketMiss{color:#ffab9c}
+.marketPoints button{min-height:40px}
+#marketForm .marketControls button{margin:0;padding:7px 3px;font-size:12px;white-space:nowrap}
+#marketForm input{width:100%;margin:5px 0;padding:8px;background:#102832;color:#fff3d4;border:1px solid #66818d}
+.boardApp:not(.hall) #board:not(.global){
+ aspect-ratio:12/7;
+ width:min(calc(100% - 376px),(100vh - 126px)*1.71);
+ padding:5px;gap:3px;background:#202b2e;border:2px solid #b38a54;border-radius:12px;
+ box-shadow:0 6px 0 #503d30,0 14px 36px #050f1760;
+}
+#board:not(.global) #center{
+ margin:0;border-radius:5px;
+ background:linear-gradient(180deg,#092a32b5,#0e363b76 55%,#0c2e35c7),url(/world.svg) center/cover;
+ border:1px solid #ac946378;box-shadow:inset 0 0 28px #071c2b66;
+}
+#board:not(.global) #title{
+ margin:1.25cqw 0 0;color:#ffe8b1;letter-spacing:.5cqw;font-size:3.4cqw;text-shadow:0 .23cqw #173e44;-webkit-text-stroke:0;
+}
+#board:not(.global) #title small{color:#c5e6db;letter-spacing:.36cqw;font:700 1.22cqw/1.8 system-ui}
+#board:not(.global) .tile{
+ margin:0;min-width:0;min-height:0;border-radius:.5cqw;color:#173340;background:#f4e8ce;
+ font-size:1.42cqw;box-shadow:inset 0 -.22cqw #a49173;gap:.13cqw;line-height:1.14;
+}
+#board:not(.global) .tile.land{border-top:.62cqw solid var(--color)}
+#board:not(.global) .tile svg{height:41%;margin:0}
+#board:not(.global) .tile .classicTileName{font-size:1.52cqw;white-space:nowrap}
+#board:not(.global) .tile small{color:#765031;font-size:1.16cqw;margin:0}
+#board:not(.global) .tile.corner{background:#27414a;color:#ffe6ad;box-shadow:inset 0 0 0 1px #b09b6d}
+#board:not(.global) .tile.go{background:#894936;color:#fff4ce}
+#board:not(.global) .tile.market{background:#14573e;color:#fbdf9a;box-shadow:inset 0 0 0 1px #a2ac6c}
+#board:not(.global) .tile.here{outline:.24cqw solid #f6dc9c;outline-offset:-.26cqw}
+#board:not(.global) .tile.owned{box-shadow:inset 0 0 0 .25cqw var(--owner)}
+@media(max-width:970px){
+ .boardApp:not(.hall) #board:not(.global){width:100%;min-width:0;padding:2px;gap:2px}
+ #board:not(.global) .tile .classicTileName{font-size:max(6.5px,1.52cqw)}
+ #board:not(.global) .tile small{font-size:max(6px,1.2cqw)}
+}
 /* The same wordmark, header and gold/blue controls on every game page. */
 .tabletopShell .wordmark,.fishingShell .wordmark{
  display:inline-flex;align-items:center;gap:7px;color:var(--club-gold);

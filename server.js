@@ -1,5 +1,5 @@
 const http=require('node:http'),fs=require('node:fs'),crypto=require('node:crypto'),{promisify}=require('node:util')
-const {startVote,castVote,tally,resolveVote,landingRent,standings,play,auto,utilityBill,usDiscount,rentDue,priceAt,flightInfo,maps,boardFor,defaultCash,defaultBonus,player,debtStatus,rent,phase,check,log,resolveEvent}=require('./game')
+const {startVote,castVote,tally,resolveVote,landingRent,standings,play,auto,utilityBill,usDiscount,rentDue,priceAt,flightInfo,marketMaps:maps,boardFor,defaultCash,defaultBonus,player,debtStatus,rent,phase,check,log,resolveEvent}=require('./game')
 const {hasEventAI,chooseEvent}=require('./event-writer')
 const capacities={mahjong:4,landlord:3,gomoku:2,fishing:8}
 function capacityOf(g){return capacities[g.kind]??maps[g.map].capacity}
@@ -25,6 +25,7 @@ for(const g of rooms.values()){
   rooms.delete(g.code);run('DELETE FROM rooms WHERE code=?',g.code);continue
  }
  g.map??='classic'
+ g.marketMap=true
  g.network=g.map==='global'
  if(g.kind==='board'&&g.phase==='lobby'&&g.players.length>4&&g.map==='classic'){
   g.map='global';g.plots=Array(maps.global.tiles.length).fill(null)
@@ -64,6 +65,8 @@ for(const g of rooms.values()){
  if(g.phase==='buy'){g.offer=null;phase(g,'end')}
   if(g.phase!=='over')log(g,'棋盘已更新，移除的地产已按投入返还')
  }
+ // New stock markets are appended; existing property IDs do not move.
+ while(g.plots.length<tiles.length)g.plots.push(null)
  // Older rooms paid half the land price per construction step.
  g.plots.forEach((a,i)=>{if(a)a.invested??=tiles[i].price*(a.level+1)/2})
  if(g.phase==='over')g.results??=standings(g)
@@ -106,7 +109,7 @@ function processEvent(g){
  }).finally(()=>eventRequests.delete(event.id))
 }
 function lobby(code,u,players=[player(u.id,u.name,0)],startCash=defaultCash,passBonus=defaultBonus,map='classic',settings={},roundLimit=0){
- return {code,kind:'board',map,settings,roundLimit,host:u.id,players,passBonus,startCash,phase:'lobby',turn:0,round:1,seq:0,rev:0,plots:Array(maps[map].tiles.length).fill(null),dice:[],history:[]}
+ return {code,kind:'board',map,marketMap:true,settings,roundLimit,host:u.id,players,passBonus,startCash,phase:'lobby',turn:0,round:1,seq:0,rev:0,plots:Array(maps[map].tiles.length).fill(null),dice:[],history:[]}
 }
 function find(id){return [...rooms.values()].find(g=>g.players.some(p=>!p.bot&&p.id===id))}
 const botNames=['小橘','阿布','桃桃','豆子','团团','可可','星星','薄荷']
@@ -256,7 +259,7 @@ setInterval(()=>{
  if(g.phase==='event'){processEvent(g);continue}
  const current=g.players[g.turn]
  const due=Date.now()>=g.until||((current?.bot||current?.managed)&&Date.now()>=g.botAt)
- if(['roll','fork','buy','flight','end'].includes(g.phase)&&due){auto(g);save(g)}
+ if(['roll','fork','buy','flight','marketOffer','marketGuess','end'].includes(g.phase)&&due){auto(g);save(g)}
  }
 },300).unref()
 setInterval(()=>{rates.clear();run('DELETE FROM sessions WHERE expires<?',Date.now())},60000).unref()

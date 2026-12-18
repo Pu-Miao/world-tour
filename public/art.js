@@ -18,6 +18,7 @@ let k=t.type
 let pic={
 go:'<path fill="#fff" d="M12 50V5h5v45"/><path d="M17 6Q27 0 38 6T57 6V32Q47 38 37 32T17 32" fill="white"/><path d="M17 7l10-3v10l-10 2zm10 7 10 1v9l-10-1zm10-9 10 3v10l-10-3zm10 13 10-2v9l-10 2zm-30 6 10-1v9H17zm20 0 10 3v8l-10-3z" fill="#275573"/>',
 luck:'<circle cx="32" cy="27" r="24" fill="#8c5ed8"/><circle cx="32" cy="24" r="22" fill="#b078ff"/><text x="32" y="38" text-anchor="middle" font-size="38" font-family="Arial" font-weight="900" fill="white">?</text>',
+market:'<path d="M9 39l13-13 9 7L53 12m-14 0h14v14" fill="none" stroke="#ffd884" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
 fate:'<rect transform="rotate(-15 28 27)" x="10" y="6" width="31" height="43" rx="5" fill="#408bdf"/><g transform="rotate(13 36 28)"><rect x="21" y="6" width="32" height="42" rx="5" stroke="white" stroke-width="3" fill="#ff8257"/><path fill="#fff4a1" d="M37 13l4 9 9 2-7 7 2 9-8-5-9 5 2-10-6-6 9-2Z"/></g>',
 airport:'<g transform="rotate(40 32 27)"><path d="M29 4Q32-3 35 4L37 19 60 32V38L37 31 36 44 44 49V53L32 51 20 53V49L28 44 27 31 4 38V32L27 19Z" fill="#2267a9"/></g>',
 utility:t.name==='电力公司'?'<circle cx="32" cy="27" r="25" fill="#ffc13c"/><path fill="#ff6719" d="M34 4 15 31H29L25 50 50 21H35L40 4Z"/>':'<path fill="#188ce2" d="M32 0Q-9 49 32 53Q72 49 32 0"/><path stroke="white" stroke-width="5" stroke-linecap="round" fill="none" d="M21 32q-3 8 6 12"/>',

@@ -45,7 +45,7 @@ function track(width,height){
  for(let y=2;y<height;y++)points.push([width,y])
  return points
 }
-const paths={classic:track(10,7)}
+const paths={classic:track(12,7)}
 const diceTotal=dice=>dice.reduce((sum,value)=>sum+value,0)
 const zoneColors=['#e55343','#e38c23','#ad5fd1','#267fbd','#e36c92','#27976a','#745ed1','#008bb7','#cf8732','#df5a49','#367ada','#21988a','#ba559c','#558939','#d56329','#7964be','#218ea5','#295baa','#278483']
 function board(){
@@ -59,7 +59,7 @@ function board(){
   surface.innerHTML='<svg id="routesLayer" viewBox="0 0 1536 1024" aria-hidden="true"></svg>'
   $('#board').append(surface)
  }
- $('#title').innerHTML=global?'环球之旅<small>51 COUNTRIES</small>'+btn('atlas','查看 51 国图鉴','atlasOpen')+'<div id="progress"></div>':'世界之旅<small>WORLD TOUR</small>'
+ $('#title').innerHTML=global?'环球之旅<small>51 COUNTRIES</small>'+btn('atlas','查看 51 国图鉴','atlasOpen')+'<div id="progress"></div>':'<span>经典款大富翁</span><small>环球地产棋盘</small>'
 
  tiles.forEach((t,i)=>{
  if(!global&&t.type==='land')addPin(t,i)
@@ -76,9 +76,10 @@ function board(){
   b.title=t.name+(t.price?' · '+t.price:'')+(next.length>1?' · 岔路口':'')
   b.innerHTML='<b>'+t.name+'</b>'+(t.price?'<small>'+t.price+'</small>':'')+'<span class="tokens"></span>'
  }else{
-  const [x,y]=paths.classic[i]
+  const [x,y]=paths.classic[maps.classic.order.indexOf(i)]
   b.style.gridArea=y+'/'+x
-  b.innerHTML=art(t,i)+(i===0?'← ':'')+t.name+(t.price?'<small>'+t.price+'</small>':t.tax?'<strong>−'+t.tax+'</strong>':'')+'<span class="tokens"></span>'
+  if((x===1||x===12)&&(y===1||y===7))b.classList.add('corner')
+  b.innerHTML=art(t,i)+'<b class="classicTileName">'+(i===0?'← ':'')+t.name+'</b>'+(t.price?'<small>'+t.price+'</small>':t.tax?'<strong>−'+t.tax+'</strong>':'')+'<span class="tokens"></span>'
  }
  b.onclick=()=>detail(i);surface.append(b)
  })
@@ -111,6 +112,33 @@ function branchOptions(cur,mine){
  })
  return '<div class="forkActions">'+choices.join('')+'</div>'
 }
+function marketView(player,mine){
+ const coins=n=>n.toLocaleString('zh-CN')
+ if(g.phase==='marketOffer'){
+  if(!mine)return '<p>等待 '+player.name+' 选择投入金额</p>'
+  const max=Math.min(Math.floor(player.money),Math.floor((Number.MAX_SAFE_INTEGER-player.money)/7))
+  return '<p>可用现金 '+coins(max)+' · 三轮各猜一个点数</p><form id="marketForm">'+
+   '<label>投入金币 <input name="amount" type="number" inputmode="numeric" min="500" max="'+max+'" step="1" required value="500"></label>'+
+   '<div class="marketControls"><button type="button" data-op="marketMax" data-max="'+max+'">全部现金</button><button class="primary">确认投入</button><button type="button" data-op="pass">放弃</button></div></form>'+
+   '<small>命中 0 / 1 / 2 / 3 次，分别返还 0 / 50% / 3倍 / 8倍</small>'
+ }
+ const market=g.market
+ const rounds=Array.from({length:3},(_,i)=>{
+  const r=market.rounds[i]
+  return '<span class="'+(r?r.hit?'marketHit':'marketMiss':'')+'"><b>第 '+(i+1)+' 轮</b><small>'+
+   (r?'猜 '+r.guess+' · 开 '+r.rolled+(r.hit?' ✓':' ×'):i===market.rounds.length?'待开盘':'待开始')+'</small></span>'
+ }).join('')
+ const summary='<p>投入 '+coins(market.stake)+' 金币 · 命中 '+(market.hits||0)+' / 3</p><div class="marketRounds">'+rounds+'</div>'
+ if(market.payout!==undefined){
+  const profit=market.payout-market.stake
+  return summary+'<p class="'+(profit>=0?'marketHit':'marketMiss')+'">返还 '+coins(market.payout)+' · 盈亏 '+(profit>0?'+':'')+coins(profit)+'</p>'
+ }
+ const remaining=3-market.rounds.length,hits=market.hits||0
+ const returns=[0,0.5,3,8]
+ const range='<small>最终可能返还 '+coins(Math.round(market.stake*returns[hits]))+' ～ '+coins(market.stake*returns[hits+remaining])+'</small>'
+ const points=Array.from({length:6},(_,i)=>btn('marketGuess',String(i+1),'','data-point="'+(i+1)+'"')).join('')
+ return summary+range+(mine?'<div class="marketPoints" aria-label="猜点数">'+points+'</div>':'<p>等待 '+player.name+' 猜点</p>')
+}
 function stage(level){
  return ['待售','空地','已盖房','升级 1/3','升级 2/3','满级 3/3'][level]
 }
@@ -118,7 +146,7 @@ function detail(i){
  let t=tiles[i],a=g?.plots[i],p=g?.players.find(p=>p.id===a?.owner)
  const head=(p?.jailed?'<p class="facts">业主服刑中 · 剩余 '+p.jailed+' 轮 · 停留免租</p>':'')+'<div style="width:88px;margin:12px auto">'+art(t,i)+'</div>'
  if(!t.price)return show(t.name,head+'<p>'+{
- go:'掷骰经过或停在起点，获得 '+(g?.passBonus??2000).toLocaleString()+' 金币。每圈只领一次，机场传送不领取。',luck:'抽一张机会卡，自动结算随机奖惩。',fate:'抽一张命运卡，自动结算生活事件。',jail:'正常抵达只算探访，可以照常行动。',arrest:'直接前往监狱，不领取起点奖励，随机停 1–5 轮，刑满自动出狱。',parking:'免费休息，现金和资产不变。',income:'固定缴纳 '+t.tax+' 金币。',property:'固定缴纳 '+t.tax+' 金币。'
+ go:'掷骰经过或停在起点，获得 '+(g?.passBonus??2000).toLocaleString()+' 金币。每圈只领一次，机场传送不领取。',luck:'抽一张机会卡，自动结算随机奖惩。',fate:'抽一张命运卡，自动结算生活事件。',jail:'正常抵达只算探访，可以照常行动。',arrest:'直接前往监狱，不领取起点奖励，随机停 1–5 轮，刑满自动出狱。',parking:'免费休息，现金和资产不变。',income:'固定缴纳 '+t.tax+' 金币。',property:'固定缴纳 '+t.tax+' 金币。',market:'抵达后可投入500金币以上的现金，猜三轮独立的单骰点数。命中0、1、2、3次分别返还0、50%、3倍、8倍。'
  }[t.type]+'</p>')
  if(t.type!=='land'){
  return show(t.name,head+'<p>'+t.region+' · 售价 '+t.price+' 金币<br>'+(a?'业主 '+p?.name+' · 当前租金 '+a.rent:'待售')+'</p><p>每次固定收租 '+t.rents[0]+' 金币。不可盖房或升级。</p>'+(t.type==='airport'?'<h3>机场起飞</h3><p>'+airportRules+'</p>':'<h3>水电费</h3><p>'+utilityRules+'</p>'))
@@ -254,7 +282,11 @@ function render(){
  const heading=rolling?who:tiles[cur.pos].name+(cur.jailed?' · 停 '+cur.jailed+' 轮':'')
  let text=rolling?(mine?(mapId==='global'?'点击掷双骰':'点击骰子出发'):'等待对方掷骰'):buying?offerInfo(cur):g.history[0]
  let action=''
- if(g.phase==='event'){
+ const stock=g.phase==='marketOffer'||g.phase==='marketGuess'||(g.phase==='end'&&g.market)
+ if(stock){
+  text=marketView(cur,mine)
+  if(g.phase==='end'&&mine)action=btn('end','结束回合','endTurn')
+ }else if(g.phase==='event'){
   text='<div class="eventPending"><span class="eventSpinner" aria-hidden="true"></span>正在根据当前地产、房屋及经营情况生成'+(g.pendingEvent?.category||'事件')+'，请稍等</div>'
  }else if(g.phase==='fork'){
   text='还剩 '+g.stepsLeft+' 步 · '+(mine?'选择路线':'等待 '+cur.name+' 选路')
@@ -276,16 +308,23 @@ function render(){
   if(mine)action=btn('end',cur.insolvent?'破产清算':'结束回合','endTurn')
  }else if(!rolling&&mine)action=btn('end',cur.insolvent?'破产清算':'结束回合','endTurn')
  if(g.phase==='end'&&cur.insolvent)text+='<div class="bankrupt">欠款 '+Math.abs(cur.money).toLocaleString()+' · 破产清算</div>'
- $('#message').innerHTML='<div class="turnBody">'+face+'<div class="turnText"><b>'+heading+'</b><div>'+text+'</div></div></div>'+action
+ $('#message').innerHTML=stock?'<b>'+heading+'</b>'+text+action:'<div class="turnBody">'+face+'<div class="turnText"><b>'+heading+'</b><div>'+text+'</div></div></div>'+action
+ $('#message').classList.toggle('stockMessage',!!stock)
  $('#message').classList.toggle('rollingTurn',rolling&&!g.vote)
  if(g.vote)showVote(g.vote)
 
- panel.innerHTML=row('<b>'+maps[mapId].name+' · 第 '+g.round+(g.roundLimit?' / '+g.roundLimit:'')+' 轮</b><small>房间 '+g.code+'</small>')+people+'<h3>'+(g.vote?'回合暂停':who)+' · <span id="seconds">'+g.remaining+'</span>s</h3>'+'<div class="ledger">'+row('现金<strong>'+me.money.toLocaleString()+'</strong>')+row('地产投入<strong>'+(me.worth-me.money).toLocaleString()+'</strong>')+(me.out?'':row('负债上限<strong>'+me.debtLimit.toLocaleString()+'</strong>'))+utilityPreview()+row('<b>净资产</b><strong>'+me.worth.toLocaleString()+'</strong>')+(me.money<0&&!me.out?'<div class="debtNote">'+(me.insolvent?'已触发破产清算':'剩余负债额度 '+(me.debtLimit+me.money).toLocaleString())+'</div>':'')+'</div>'+'<div class="recent">'+g.history.slice(0,3).map(s=>'<div class="log">'+s+'</div>').join('')+'</div>'+row((mapId==='global'?btn('atlas','国家图鉴','text'):'')+btn('logs','对局记录','text')+leave)
+ panel.innerHTML=row('<b>'+maps[mapId].name+' · 第 '+g.round+(g.roundLimit?' / '+g.roundLimit:'')+' 轮</b><small>房间 '+g.code+'</small>')+people+'<h3>'+(g.vote?'回合暂停':who)+' · <span id="seconds">'+g.remaining+'</span>s</h3>'+'<div class="ledger">'+row('现金<strong>'+me.money.toLocaleString()+'</strong>')+row('地产投入<strong>'+(me.worth-me.money).toLocaleString()+'</strong>')+(me.out?'':row('负债上限<strong>'+me.debtLimit.toLocaleString()+'</strong>'))+utilityPreview()+row('<b>净资产</b><strong>'+me.worth.toLocaleString()+'</strong>')+(me.money<0&&!me.out?'<div class="debtNote">'+(me.insolvent?'已触发破产清算':'剩余负债额度 '+(me.debtLimit+me.money).toLocaleString())+'</div>':'')+'</div>'+'<div class="recent">'+g.history.slice(0,3).map(s=>'<div class="log">'+s+'</div>').join('')+'</div>'+row((mapId==='global'?btn('atlas','国家图鉴','text'):'')+btn('stockStats','股市记录','text')+btn('logs','对局记录','text')+leave)
  panel.insertAdjacentHTML('afterbegin',manageButton())
  if(mapId==='global'){
   panel.insertAdjacentHTML('afterbegin',row(btn('zoom',$('#islandSurface').classList.contains('zoomed')?'缩小地图':'放大地图','mapZoom')+btn('labels',$('#islandSurface').classList.contains('scenic')?'显示地名':'隐藏地名','mapZoom')))
  }
- if(host&&!g.vote&&g.phase!=='event')panel.insertAdjacentHTML('beforeend',btn('startVote','结束游戏','finishVote full'))
+ if(stock)panel.prepend($('#message'))
+ const marketForm=$('#marketForm')
+ if(marketForm)marketForm.onsubmit=e=>{
+  e.preventDefault()
+  api('marketInvest',{amount:marketForm.elements.amount.valueAsNumber,code:g.code,rev:g.rev})
+ }
+ if(host&&!g.vote&&g.phase!=='event'&&!['marketOffer','marketGuess'].includes(g.phase))panel.insertAdjacentHTML('beforeend',btn('startVote','结束游戏','finishVote full'))
 }
 let throwView=null
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -410,6 +449,15 @@ document.addEventListener('click',async e=>{
  let {op,id}=b.dataset
  if(op==='managed')return api('managed',{enabled:!me.managed,code:g.code,rev:g.rev})
  if(op==='roll')return rollOnce(b)
+ if(op==='marketMax'){$('#marketForm').elements.amount.value=b.dataset.max;return}
+ if(op==='marketGuess')return api(op,{point:Number(b.dataset.point),code:g.code,rev:g.rev})
+ if(op==='stockStats'){
+  const players=g.players.filter(p=>p.marketStats).sort((a,b)=>(b.marketStats.returned-b.marketStats.invested)-(a.marketStats.returned-a.marketStats.invested))
+  return show('本局股市记录',players.map(p=>{
+   const s=p.marketStats
+   return '<div class="log"><b>'+p.name+' · 净盈亏 '+(s.returned-s.invested).toLocaleString()+'</b><br>投入 '+s.invested.toLocaleString()+' · 返还 '+s.returned.toLocaleString()+' · 最大单次盈利 '+s.maxProfit.toLocaleString()+'<br>八倍 '+s.jackpots+' 次 · 亏光本金 '+s.losses+' 次</div>'
+  }).join('')||'<p>本局暂无投资记录。</p>')
+ }
  if(op==='startVote')return api(op,{code:g.code,rev:g.rev})
  if(op==='castVote'&&g?.vote)return api(op,{poll:g.vote.id,choice:b.dataset.choice})
  if(op==='atlas'){
@@ -525,11 +573,13 @@ async function api(op='state',extra={}){
  const incoming=data.game
  if(incoming?.kind==='fishing'){location.replace('/fishing');return}
  const moved=incoming&&g&&incoming.code===g.code&&incoming.seq>g.seq&&incoming.dice.length&&incoming.phase!=='over'
- if(moved&&!document.hidden){
-  const view=throwView||startThrow(incoming.dice.length,false)
+ const guessed=incoming?.market&&g?.code===incoming.code&&g?.seq===incoming.seq&&incoming.market.rounds.length>(g.market?.rounds.length||0)
+ if((moved||guessed)&&!document.hidden){
+  const dice=guessed?[incoming.market.rounds.at(-1).rolled]:incoming.dice
+  const view=throwView||startThrow(dice.length,false)
   throwView=view
   const began=performance.now()
-  try{await view.finish(incoming.dice)}
+  try{await view.finish(dice)}
   finally{view.close();throwView=null}
   incoming.remaining=Math.max(0,incoming.remaining-Math.round((performance.now()-began)/1000))
  }

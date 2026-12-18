@@ -40,6 +40,28 @@ const maps={
  classic:{name:'经典款大富翁',capacity:4,diceCount:1,startCash:10000,passBonus:2000,tiles},
  global:{name:'全球款大富翁',capacity:8,diceCount:2,startCash:20000,passBonus:3000,tiles:globe,roads:islands}
 }
+const exchanges=['上海股市','香港股市','伦敦股市','纽约股市'].map(name=>tile([name,'market']))
+function insertMarkets(board,after){
+ const order=[]
+ board.forEach((_,i)=>{
+  order.push(i)
+  const market=after.indexOf(i)
+  if(market>=0)order.push(board.length+market)
+ })
+ return order
+}
+// Append new tiles so existing property indexes and player positions remain valid.
+const marketRoads=structuredClone(islands)
+const marketEdges=[[9,30],[29,32],[54,2],[58,61]]
+marketEdges.forEach(([from,to],i)=>{
+ const a=marketRoads[from],b=marketRoads[to],edge=a.next.find(e=>e.to===to)
+ edge.to=68+i
+ marketRoads.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,next:[{to,label:edge.label}]})
+})
+const marketMaps={
+ classic:{...maps.classic,tiles:[...tiles,...exchanges],order:insertMarkets(tiles,[4,12,20,27])},
+ global:{...maps.global,tiles:[...globe,...exchanges],roads:marketRoads}
+}
 // Resolve country references per board. Colors have no effect on rent.
 for(const {tiles:board} of Object.values(maps)){
  const index=name=>board.findIndex(t=>t.name===name)
@@ -50,7 +72,45 @@ for(const {tiles:board} of Object.values(maps)){
  }
  for(const i of [jp,kr])board[i].discountOwner=us
 }
-const boardFor=g=>maps[g.map||'classic'].tiles
+const boardFor=g=>(g.marketMap?marketMaps:maps)[g.map||'classic'].tiles
+const roadsFor=g=>g.marketMap?marketRoads:islands
+function nextPosition(g,pos){
+ if(g.marketMap&&g.map!=='global'){
+  const order=marketMaps.classic.order
+  return order[(order.indexOf(pos)+1)%order.length]
+ }
+ return (pos+1)%boardFor(g).length
+}
+function maxMarketStake(p){
+ return Math.max(0,Math.min(Math.floor(p.money),Math.floor((Number.MAX_SAFE_INTEGER-p.money)/7)))
+}
+function investMarket(g,p,amount){
+ check(Number.isSafeInteger(amount)&&amount>=500&&amount<=maxMarketStake(p),'股市最低投入500，且不得超过可用现金')
+ p.money-=amount
+ g.market={name:boardFor(g)[p.pos].name,slot:p.slot,stake:amount,rounds:[]}
+ log(g,p.name+' 投入 '+amount+' 金币参与'+g.market.name)
+ phase(g,'marketGuess')
+}
+function guessMarket(g,p,guess){
+ const m=g.market
+ check(m&&m.slot===p.slot&&m.rounds.length<3,'投资已结束')
+ check(Number.isInteger(guess)&&guess>=1&&guess<=6,'请选择1至6点')
+ const rolled=randomInt(1,7),hit=guess===rolled
+ m.rounds.push({guess,rolled,hit})
+ m.hits=m.rounds.filter(r=>r.hit).length
+ log(g,p.name+' 股市第'+m.rounds.length+'轮：猜 '+guess+'，掷出 '+rolled+(hit?' · 命中':' · 未中'))
+ if(m.rounds.length<3){phase(g,'marketGuess');return}
+ const payout=Math.round(m.stake*[0,.5,3,8][m.hits])
+ m.payout=payout
+ p.money+=payout
+ const stats=p.marketStats??={invested:0,returned:0,maxProfit:0,jackpots:0,losses:0}
+ stats.invested+=m.stake;stats.returned+=payout
+ stats.maxProfit=Math.max(stats.maxProfit,payout-m.stake)
+ if(m.hits===3)stats.jackpots++
+ if(m.hits===0)stats.losses++
+ log(g,p.name+' '+m.name+'结算：命中 '+m.hits+' 次，返还 '+payout+'，盈亏 '+(payout-m.stake))
+ phase(g,'end')
+}
 const decks={
  luck:[
   ['地产经营分红',500,'lands',150,1400,'国家地产经营带来分红',['地产','分红']],
@@ -206,7 +266,7 @@ function invest(g,p){
  log(g,p.name+' 在'+t.name+action+(!a&&cost<t.price?'（美国地主七折）':'')+' −'+cost+'，租金 '+rent(g,i))
 }
 function check(ok,msg='当前无法执行该操作'){if(!ok)throw Error(msg)}
-function phase(g,v){g.phase=v;g.until=Date.now()+({roll:40000,fork:18000,buy:18000,flight:18000,event:9000,end:4000}[v]||0)}
+function phase(g,v){g.phase=v;g.until=Date.now()+({roll:40000,fork:18000,buy:18000,flight:18000,event:9000,marketOffer:25000,marketGuess:20000,end:4000}[v]||0)}
 function debtStatus(g,p){
  const value=holdings(g,p)
  const debtLimit=Math.floor(value/5)
@@ -325,6 +385,7 @@ function next(g){
   log(g,nextPlayer.name+' 跳过本轮，'+status)
  }
  g.trail=[];g.stepsLeft=0
+ delete g.market
  phase(g,'roll');g.dice=[];g.offer=null;g.arrival=null
 }
 function move(g,p,dice){
@@ -340,7 +401,7 @@ function advance(g,p,choice){
  const tiles=boardFor(g)
  while(g.stepsLeft>0){
   if(g.map==='global'&&g.network){
-   const edges=islands[p.pos].next
+   const edges=roadsFor(g)[p.pos].next
    if(edges.length>1&&choice===undefined){
     phase(g,'fork')
     return
@@ -349,7 +410,7 @@ function advance(g,p,choice){
    if(choice!==undefined)log(g,p.name+' 选择'+edge.label)
    p.pos=edge.to
    choice=undefined
-  }else p.pos=(p.pos+1)%tiles.length
+  }else p.pos=nextPosition(g,p.pos)
   g.stepsLeft--
   g.trail.push(p.pos)
   if(p.pos===0){
@@ -377,6 +438,9 @@ function advance(g,p,choice){
  }else if(!a||a.level<t.rents.length){
  offer(g,p)
  }else log(g,t.name+(t.type==='land'?'房屋已满级（3/3）':'已持有，无需缴费'))
+ }else if(t.type==='market'){
+  if(maxMarketStake(p)>=500)phase(g,'marketOffer')
+  else log(g,p.name+' 现金不足500，无法投资股市')
  }else if(decks[t.type])draw(g,p,t)
  else if(t.type==='income'||t.type==='property'){
   const tax=t.tax
@@ -392,8 +456,17 @@ function play(g,id,a){
  check(!g.vote,'结束投票中，回合已暂停')
  let p=g.players[g.turn];check(p.id===id)
  if(g.phase==='fork'){
-  check(a.op==='branch'&&islands[p.pos].next.some(edge=>edge.to===a.to),'请选择当前路口的路线')
+  check(a.op==='branch'&&roadsFor(g)[p.pos].next.some(edge=>edge.to===a.to),'请选择当前路口的路线')
   return advance(g,p,a.to)
+ }
+ if(g.phase==='marketOffer'){
+  if(a.op==='pass')return next(g)
+  check(a.op==='marketInvest','请选择投入金额或放弃')
+  return investMarket(g,p,a.amount)
+ }
+ if(g.phase==='marketGuess'){
+  check(a.op==='marketGuess','请完成当前猜点')
+  return guessMarket(g,p,a.point)
  }
  if(g.phase==='end'&&a.op==='end')return next(g)
  if(g.phase==='flight'){
@@ -426,8 +499,14 @@ function play(g,id,a){
 function auto(g){
  const p=g.players[g.turn]
  if(g.phase==='event')return resolveEvent(g)
+ if(g.phase==='marketOffer'){
+  const stake=Math.min(maxMarketStake(p),Math.floor(p.money/10))
+  if((p.bot||p.managed)&&stake>=500)return investMarket(g,p,stake)
+  return next(g)
+ }
+ if(g.phase==='marketGuess')return guessMarket(g,p,randomInt(1,7))
  if(g.phase==='fork'){
-  const options=islands[p.pos].next
+  const options=roadsFor(g)[p.pos].next
   return play(g,p.id,{op:'branch',to:options[randomInt(options.length)].to})
  }
  if(g.phase==='buy'&&!p.bot&&!p.managed)return play(g,p.id,{op:'pass'})
@@ -437,4 +516,4 @@ function auto(g){
  }
  play(g,p.id,{op:g.phase==='roll'?'roll':g.phase==='end'?'end':p.money>=g.offer.cost+500?'buy':'pass'})
 }
-module.exports={startVote,castVote,tally,resolveVote,landingRent,debtStatus,standings,utilityBill,usDiscount,rentDue,priceAt,holdings,flightInfo,maps,boardFor,play,auto,tiles,defaultCash,defaultBonus,player,worth,rent,phase,check,log,prepareEvent,resolveEvent}
+module.exports={startVote,castVote,tally,resolveVote,landingRent,debtStatus,standings,utilityBill,usDiscount,rentDue,priceAt,holdings,flightInfo,maps,marketMaps,boardFor,play,auto,tiles,defaultCash,defaultBonus,player,worth,rent,phase,check,log,prepareEvent,resolveEvent}

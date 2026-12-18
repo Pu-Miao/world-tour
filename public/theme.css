@@ -159,6 +159,63 @@
 .tabletopShell #actions button.choice.hu{background:#c74139;color:#fff4cf;border:2px solid #e9c075}
 .tabletopShell .table .finish{background:linear-gradient(145deg,#163340,#112630);border:1px solid #c9ab6e;border-radius:12px;box-shadow:0 8px 30px #0008}
 .tabletopShell .finish>b{display:block;color:#f5d48c;font-size:28px}
+.tabletopShell body.woodland{background:radial-gradient(ellipse at 50% 30%,#284c47,#101e28 78%)}
+.tabletopShell .woodland main{width:min(900px,96%)}
+.tabletopShell .playing.woodland .table.gomoku{
+ height:auto;min-height:0;border:1px solid #97825c;border-radius:16px;padding:14px;
+ background:linear-gradient(135deg,#233f3b,#142c2f);box-shadow:0 12px 25px #0003
+}
+.table.gomoku:before,.table.gomoku:after{display:none}
+.gomokuPlayers{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 auto 12px;width:min(100%,570px)}
+.gomokuPlayer{display:flex;align-items:center;gap:10px;background:#10272be8;border:1px solid #ffffff25;border-radius:10px;padding:8px 13px;min-width:0}
+.gomokuPlayer.active{border-color:#eac77d;box-shadow:0 0 12px #edbe6b38}
+.gomokuPlayer b,.gomokuPlayer small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gomokuPlayer small{color:#b1c5c3;font-size:12px}
+.gomokuFrame{box-sizing:border-box;width:min(100%,570px,65vh);margin:auto;padding:12px;background:linear-gradient(145deg,#e8bd81,#a87442);border:1px solid #f1d2a2;border-radius:8px;box-shadow:0 5px 0 #694427,0 9px 21px #0005}
+.gomokuGrid{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));grid-template-rows:repeat(15,minmax(0,1fr));aspect-ratio:1;background:repeating-linear-gradient(0deg,#ffffff06 0 2px,#93685009 2px 5px),#e5b776}
+.tabletopShell .gomokuGrid button.intersection{
+ position:relative;padding:0;min-width:0;min-height:0;width:100%;height:100%;background:none;border:0;border-radius:0;box-shadow:none;display:grid;place-items:center;
+ touch-action:manipulation;opacity:1
+}
+.intersection:before,.intersection:after{content:"";position:absolute;background:#72502c;pointer-events:none}
+.intersection:before{left:0;right:0;top:50%;height:1px}
+.intersection:after{top:0;bottom:0;left:50%;width:1px}
+.intersection.edge-top:after{top:50%}.intersection.edge-bottom:after{bottom:50%}
+.intersection.edge-left:before{left:50%}.intersection.edge-right:before{right:50%}
+.intersection.star{background:radial-gradient(circle,#5c3b23 0 2px,transparent 2.5px)!important}
+.gomoku .stone{position:relative;border-radius:50%;z-index:1;display:block;aspect-ratio:1;box-shadow:1px 3px 4px #3826167a}
+.gomokuPlayer .stone{flex:none;width:25px}
+.intersection .stone{width:87%;height:auto;pointer-events:none}
+.stone.black{background:radial-gradient(circle at 32% 26%,#555955,#151918 47%,#080c0d 85%);border:1px solid #131511}
+.stone.white{background:radial-gradient(circle at 33% 27%,#fffefb,#e9e5d8 62%,#bcb4a4);border:1px solid #c5c2b6}
+.stone.last:after{content:"";position:absolute;inset:34%;border:2px solid #ee7646;border-radius:50%}
+.stone.winning{outline:2px solid #b64a25;outline-offset:-3px;box-shadow:0 0 12px #ff7138}
+.tabletopShell .gomokuGrid .intersection:enabled:hover{background:#efce8d70;filter:none}
+.tabletopShell .gomokuGrid .intersection.proposed{background:#fdf3b690;outline:2px solid #aa4c2c;outline-offset:-3px;z-index:2}
+.woodland #hand:empty{display:none}
+.woodland #match>.console{margin-top:12px}
+@media(max-width:600px){
+ .tabletopShell .playing.woodland .table.gomoku{padding:8px}
+ .gomokuFrame{padding:5px;width:100%}
+ .gomokuPlayer{padding:6px 8px;font-size:13px}
+ .gomokuPlayer small{font-size:10px}
+ .gomokuPlayer .stone{width:20px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .tabletopShell .woodland header{min-height:43px;padding:4px 12px}
+ .woodland.playing main{padding-bottom:8px}
+ .woodland.playing .intro{margin:5px 0}
+ .woodland .intro button,.woodland #lobby .bar button{padding:5px 9px}
+ .woodland #match:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(115px,23%);gap:8px;align-items:stretch}
+ .tabletopShell .playing.woodland .table.gomoku{display:flex;align-items:center;gap:9px;padding:7px}
+ .gomokuPlayers{flex-direction:column;align-items:stretch;width:min(31%,150px);margin:0}
+ .gomokuPlayer{padding:5px 7px;gap:5px}
+ .gomokuFrame{width:min(65%,calc(100dvh - 125px),340px);padding:5px}
+ .tabletopShell .woodland #match>.console{display:flex;flex-direction:column;justify-content:center;padding:5px;margin:0}
+ .woodland #actions{flex-wrap:wrap}
+ .woodland #advice{font-size:11px}
+ .woodland details{margin:4px 0}
+}
 @media(min-width:761px){
  .tabletopShell .playing .table{height:clamp(340px,49vh,530px);min-height:0}
 }

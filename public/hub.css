@@ -51,7 +51,17 @@
 .hall .gameChoice.landlord:before{background-position:0 50%}
 .hall .gameChoice:is(.fish,.fishing){grid-column:auto}
 .hall .gameChoice:is(.fish,.fishing):before{background-position:0 100%}
-.hall:not(.roomLobby) .gameChoice.farm{grid-column:1/-1;aspect-ratio:3.6}
+.hall .gameChoice.gomoku:before{
+ background:radial-gradient(circle at 34% 29%,#18191b 0 4%,transparent 4.5%),
+ radial-gradient(circle at 47% 29%,#fff8e2 0 4%,transparent 4.5%),
+ radial-gradient(circle at 47% 46%,#222327 0 4%,transparent 4.5%),
+ radial-gradient(circle at 60% 46%,#fff8e2 0 4%,transparent 4.5%),
+ radial-gradient(circle at 34% 63%,#222327 0 4%,transparent 4.5%),
+ radial-gradient(circle at 60% 63%,#fff8e2 0 4%,transparent 4.5%),
+ repeating-linear-gradient(0deg,#9a592888 0 1px,transparent 1px 17%),
+ repeating-linear-gradient(90deg,#9a592888 0 1px,transparent 1px 13%),
+ linear-gradient(135deg,#f7d6a0,#c39058);
+}
 .hall .gameChoice.farm:before{background-image:url('/farm/cover.png');background-size:cover;background-position:center 55%}
 .hall .gameChoice[aria-pressed=true]{border-color:#f4d58b;box-shadow:0 0 0 2px #dfb35b}
 .hall .gameChoice:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 8px 24px #0007,0 0 0 1px #e4bd7b;filter:none}
@@ -115,7 +125,6 @@
  .hall .gameCoverAction{font-size:10px;padding:4px 6px}
 }
 @media(max-width:400px){
- .hall:not(.roomLobby) .gameChoice.farm{aspect-ratio:2.8}
  .hall .gameChoice{flex-direction:column;align-items:flex-start;justify-content:flex-end;aspect-ratio:1.24;gap:4px}
  .hall #hallName{display:none}
  .hall .brand{font-size:19px}

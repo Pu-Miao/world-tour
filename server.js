@@ -1,7 +1,7 @@
 const http=require('node:http'),fs=require('node:fs'),crypto=require('node:crypto'),{promisify}=require('node:util')
 const {startVote,castVote,tally,resolveVote,landingRent,standings,play,auto,utilityBill,usDiscount,rentDue,priceAt,flightInfo,maps,boardFor,defaultCash,defaultBonus,player,debtStatus,rent,phase,check,log,resolveEvent}=require('./game')
 const {hasEventAI,chooseEvent}=require('./event-writer')
-const capacities={mahjong:4,landlord:3,fishing:8}
+const capacities={mahjong:4,landlord:3,gomoku:2,fishing:8}
 function capacityOf(g){return capacities[g.kind]??maps[g.map].capacity}
 const dir=process.env.DATA_DIR||'data'
 fs.mkdirSync(dir,{recursive:true})
@@ -124,7 +124,7 @@ function update(u,a){
  check(g&&g.code===a.code,'房间状态已变化，请重试')
  if(g.kind==='fishing')check(g.phase==='lobby'&&['kind','leave','remove'].includes(op),'请在钓场操作')
  if(op==='switchTable'){
-  check(g.phase==='lobby'&&['landlord','mahjong'].includes(g.kind),'房间状态已变化')
+  check(g.phase==='lobby'&&['landlord','mahjong','gomoku'].includes(g.kind),'房间状态已变化')
   cardTables.leaveActive(u,a.previous)
   return
  }
@@ -201,7 +201,7 @@ function update(u,a){
  g.startCash=a.amount
  }
  else if(op==='start'){
- if(g.kind==='mahjong'||g.kind==='landlord')return cardTables.startFromLobby(g)
+ if(['mahjong','landlord','gomoku'].includes(g.kind))return cardTables.startFromLobby(g)
  check(g.players.length>=2&&g.players.length<=maps[g.map].capacity,'邀请好友或添加电脑后开始')
  for(const p of g.players)p.money=g.startCash
  g.startRev=g.rev+1
@@ -222,7 +222,7 @@ function state(u){
  if(g&&resolveVote(g))save(g)
  const table=cardTables.findSeat(u.id)
  if(!g&&table)return {user:u,cardRoom:{kind:table.kind,code:table.code}}
- const busySeats=g?.phase==='lobby'&&['landlord','mahjong'].includes(g.kind)?cardTables.blockers(g):[]
+ const busySeats=g?.phase==='lobby'&&['landlord','mahjong','gomoku'].includes(g.kind)?cardTables.blockers(g):[]
  const vote=g?.vote
  const poll=vote?{id:vote.id,...tally(vote),choice:vote.votes[u.id],
   seconds:Math.max(0,Math.ceil((vote.deadline-Date.now())/1000))}:null
@@ -251,7 +251,7 @@ setInterval(()=>{
  }
 },300).unref()
 setInterval(()=>{rates.clear();run('DELETE FROM sessions WHERE expires<?',Date.now())},60000).unref()
-const assets={'/islands.css':'islands.css','/':'index.html','/app.js':'app.js','/style.css':'style.css','/theme.css':'theme.css','/world.svg':'world.svg','/art.js':'art.js','/tabletop':'tabletop.html','/tabletop.css':'tabletop.css','/tabletop.js':'tabletop.js','/tabletop-ui.js':'tabletop-ui.js','/table-online.js':'table-online.js','/hub.js':'hub.js','/hub.css':'hub.css'}
+const assets={'/islands.css':'islands.css','/':'index.html','/app.js':'app.js','/style.css':'style.css','/theme.css':'theme.css','/world.svg':'world.svg','/art.js':'art.js','/tabletop':'tabletop.html','/tabletop.css':'tabletop.css','/tabletop.js':'tabletop.js','/gomoku.js':'gomoku.js','/tabletop-ui.js':'tabletop-ui.js','/table-online.js':'table-online.js','/hub.js':'hub.js','/hub.css':'hub.css'}
 http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")

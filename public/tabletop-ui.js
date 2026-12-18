@@ -1,17 +1,23 @@
 'use strict';
 const T = tabletop;
-const mahjong = new URLSearchParams(location.search).get('game') !== 'landlord';
+const requestedKind=new URLSearchParams(location.search).get('game');
+const tableKind=['mahjong','landlord','gomoku'].includes(requestedKind)?requestedKind:'mahjong';
+const tableTitles={mahjong:'四人麻将',landlord:'三人斗地主',gomoku:'五子棋'};
+const mahjong = tableKind==='mahjong';
+const fiveInRow = tableKind==='gomoku';
 const table = document.querySelector('#table');
 const hand = document.querySelector('#hand');
 const actions = document.querySelector('#actions');
 const info = document.querySelector('#info');
 let game, timer;
 const selected = new Set();
-const practiceScores = Array(mahjong?4:3).fill(0);
+const practiceScores = Array(fiveInRow?2:mahjong?4:3).fill(0);
 const signed = n=>n>0?'+'+n:String(n);
-document.querySelector('#title').textContent = mahjong ? '四人麻将' : '三人斗地主';
-document.querySelector('#tableGameName').textContent = mahjong ? '四人麻将' : '三人斗地主';
-document.querySelector('#rules').textContent = mahjong
+document.querySelector('#title').textContent = tableTitles[tableKind];
+document.querySelector('#tableGameName').textContent = tableTitles[tableKind];
+document.querySelector('#rules').textContent = fiveInRow
+  ? '15×15 棋盘，黑棋先行，双方轮流在空白交叉点落子。横、竖或斜向连续五颗及以上同色棋获胜，本桌采用自由规则，无禁手。棋盘下满则和棋。胜方加一分，负方扣一分，和棋不计分。联机每回合 40 秒，超时由电脑代下一步。手机可先选落点，再确认落子。'
+  : mahjong
   ? '无花牌，东家先摸。只有下家可以吃，胡优先于碰和杠，碰和杠优先于吃。同级抢牌由离出牌者最近的座位优先。支持四组一对、七对、自摸和点炮。杠后补牌，牌墙摸完流局。本桌简化计番，基础胡 1 番，自摸、门前清及每杠各加 1 番，七对、碰碰胡、混一色各加 2 番，清一色加 3 番，字一色加 5 番。1 番为 1 分，每加 1 番翻倍。自摸三家各付一份，点炮由放炮者付一份，流局 0 分。'
   : '使用含大小王的一副牌，三人各发 17 张，剩三张给地主。依次叫 1–3 分，可不叫。地主先出，相同牌型比点数，炸弹与王炸可压普通牌。两人都不出则由上次出牌者重新领出。任一方先出完即获胜，从叫分起算，每个炸弹或王炸翻倍。农民每人按最终倍数赢或输一份，地主承担两份。';
 
@@ -33,7 +39,7 @@ const localMode=new URLSearchParams(location.search).get('local')==='1'
 const advice=document.querySelector('#advice')
 const audioToggle=document.querySelector('#audioToggle')
 let audioContext, soundOn=true
-document.body.className=mahjong?'jade':'indigo'
+document.body.className=fiveInRow?'woodland':mahjong?'jade':'indigo'
 document.querySelector('.eyebrow').textContent=localMode?'单机练习':'好友牌桌'
 function note(freq,volume=.06){
  if(!soundOn||!audioContext)return
@@ -167,6 +173,7 @@ function celebrateHu(){
  setTimeout(()=>burst.remove(),1500)
 }
 function renderTable(g,me,name,send){
+ if(fiveInRow)return renderGomoku(g,me,name,send)
  const over=g.phase==='over',mine=g.turn===me&&!over&&!g.managed
  const log=g.log.replace(/你|南家|西家|北家/g,label=>name(['你','南家','西家','北家'].indexOf(label)))
  const turn=g.phase==='claim'?'等待应牌':mine?'轮到你了':name(g.turn)+' 的回合'
@@ -199,6 +206,58 @@ function renderTable(g,me,name,send){
   if(localMode)addAction('再来一局',()=>document.querySelector('#restart').click(),true)
   note(won?880:320)
  }else if(mine||g.options?.length)note(610)
+}
+let proposedPoint=null,proposalMove=null
+function renderGomoku(g,me,name,send){
+ const over=g.phase==='over',mine=!over&&g.turn===me&&!g.managed
+ if(g.last!==null&&proposalMove!==g.last)note(over?880:430,.035)
+ if(proposalMove!==g.last||!mine||g.board[proposedPoint]!==null){
+  proposedPoint=null
+ }
+ proposalMove=g.last
+ const confirmTouch=matchMedia('(pointer: coarse)').matches
+ table.className='table gomoku'
+ table.innerHTML='<div class="gomokuPlayers">'+[0,1].map(i=>
+  '<div class="gomokuPlayer '+(!over&&g.turn===i?'active':'')+'"><span class="stone '+(i?'white':'black')+'"></span><div><b>'+name(i)+'</b><small>'+(i?'白棋':'黑棋')+' · '+g.totals[i]+' 分</small></div></div>'
+ ).join('')+'</div><div class="gomokuFrame"><div class="gomokuGrid" role="group" aria-label="15乘15五子棋棋盘"></div></div>'
+ const grid=table.querySelector('.gomokuGrid')
+ for(let index=0;index<g.board.length;index++){
+  const row=Math.floor(index/15),col=index%15
+  const stone=g.board[index]
+  const cell=document.createElement('button')
+  cell.type='button'
+  cell.dataset.point=index
+  cell.className='intersection '+(row===0?'edge-top ':row===14?'edge-bottom ':'')+(col===0?'edge-left ':col===14?'edge-right ':'')
+  if([3,7,11].includes(row)&&[3,7,11].includes(col))cell.classList.add('star')
+  cell.setAttribute('aria-label',String.fromCharCode(65+col)+(row+1)+' '+(stone===null?'空位':stone===0?'黑棋':'白棋'))
+  cell.disabled=!mine||stone!==null
+  if(stone!==null){
+   const piece=document.createElement('span')
+   piece.className='stone '+(stone===0?'black':'white')
+   if(g.last===index)piece.classList.add('last')
+   if(g.winLine.includes(index))piece.classList.add('winning')
+   cell.append(piece)
+  }else if(proposedPoint===index){
+   cell.classList.add('proposed')
+   cell.setAttribute('aria-pressed','true')
+  }
+  cell.onclick=()=>{
+   if(confirmTouch){
+    proposedPoint=index
+    renderGomoku(g,me,name,send)
+    return
+   }
+   send('place',{index})
+  }
+  grid.append(cell)
+ }
+ info.textContent=over?g.log:mine?'轮到你落子':name(g.turn)+' 的回合'
+ advice.textContent=over?(g.winner===null?'和棋 · 本局 0 分':g.winner===me?'本局 +1 分':'本局 −1 分'):g.managed?'电脑正在托管':mine&&confirmTouch?'点选交叉点后确认落子':'横、竖、斜向连成五子即获胜'
+ hand.replaceChildren()
+ actions.replaceChildren()
+ if(mine&&proposedPoint!==null&&confirmTouch)addAction('确认落子',()=>send('place',{index:proposedPoint}),true)
+ if(!over&&!g.managed)addAction('认输',()=>{if(confirm('确认认输并结束本局？'))send('resign',{})})
+ if(over&&localMode)addAction('再来一局',()=>document.querySelector('#restart').click(),true)
 }
 function mahControls(g,me,mine,send,log){
  const p=g.players[me],canDiscard=mine&&g.phase==='discard'
@@ -323,6 +382,8 @@ function render(){
  const g=game
  const localPlayer=i=>['你','小橘','阿布','桃桃'][i]
  const send=(op,a)=>{
+  if(op==='place'&&!gomoku.place(g,a.index))return
+  if(op==='resign'&&!gomoku.resign(g,0))return
   if(op==='bid')T.bid(g,a.points)
   if(op==='play'&&!T.playCards(g,a.cards))return
   if(op==='discard')T.dropTile(g,a.index)
@@ -337,7 +398,9 @@ function render(){
  localControl.hidden=g.phase==='over'
  localControl.textContent=g.managed?'取消托管':'托管'
  const view={...g,totals:practiceScores}
- if(mahjong){
+ if(fiveInRow){
+  // All intersections and the final line are public.
+ }else if(mahjong){
   view.players=g.players.map(p=>({...p,count:p.hand.length}))
   view.remaining=g.wall.length
   view.options=g.phase==='claim'?T.claimOptions(g,0):g.turn===0&&g.phase==='discard'?T.handOptions(g):[]
@@ -352,7 +415,8 @@ function render(){
   if(!view.options.length)timer=setTimeout(()=>{T.claim(g,g.managed?T.claimOptions(g,0)[0]:undefined);render()},630)
  }else if(g.turn!==0||g.managed){
   timer=setTimeout(()=>{
-   if(g.phase==='bid')computerBid()
+  if(fiveInRow)gomoku.place(g,gomoku.bestMove(g))
+  else if(g.phase==='bid')computerBid()
    else if(g.phase==='play')T.playCards(g,T.findPlay(g.hands[g.turn],g.last?.combo))
    else{
     const option=T.handOptions(g)[0]
@@ -364,7 +428,8 @@ function render(){
  }
 }
 document.querySelector('#restart').onclick=()=>{
- game=mahjong?T.newMahjong():T.newLandlord()
+ proposedPoint=null
+ game=fiveInRow?gomoku.newGame():mahjong?T.newMahjong():T.newLandlord()
  render()
 }
 if(localMode){

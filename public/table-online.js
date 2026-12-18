@@ -3,12 +3,12 @@ if(!localMode){
  const lobby=document.querySelector('#lobby')
  const match=document.querySelector('#match')
  const feedback=document.querySelector('#feedback')
- const kind=mahjong?'mahjong':'landlord'
+ const kind=tableKind
  const params=new URLSearchParams(location.search)
  let invite=params.get('room')
  if(!/^\d{6}$/.test(invite))invite=''
  let current,user,key,busy=false,register=false
- const title=type=>type==='mahjong'?'四人麻将':'三人斗地主'
+ const title=type=>tableTitles[type]||'牌桌'
  const button=(op,label,extra='')=>'<button data-op="'+op+'" '+extra+'>'+label+'</button>'
  const offline='<a href="/tabletop?game='+kind+'&local=1">单机练习</a>'
  const name=i=>current.seats[i].name+(i===current.me?'（我）':'')

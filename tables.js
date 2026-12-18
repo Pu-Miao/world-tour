@@ -1,7 +1,9 @@
 'use strict'
 const T = require('./public/tabletop')
+const G = require('./public/gomoku')
 const {randomInt} = require('node:crypto')
-const capacity = {mahjong:4, landlord:3}
+const capacity = {mahjong:4, landlord:3, gomoku:2}
+const newGame={mahjong:T.newMahjong,landlord:T.newLandlord,gomoku:G.newGame}
 function requireRule(ok, message='当前操作无效'){
  if(!ok) throw Error(message)
 }
@@ -51,6 +53,15 @@ function resolveClaims(room){
 function act(room,seat,a){
  const g=room.game
  requireRule(g && g.phase!=='over')
+ if(room.kind==='gomoku'){
+  if(a.op==='resign')requireRule(G.resign(g,seat))
+  else{
+   requireRule(seat===g.turn,'请等待你的回合')
+   requireRule(a.op==='place'&&G.place(g,a.index),'请选择空白交叉点')
+  }
+  schedule(room)
+  return
+ }
  if(g.phase==='claim'){
   const choices=T.claimOptions(g,seat)
   requireRule(a.op==='claim' && choices.length && !Object.hasOwn(room.answers,seat),'本次应牌已结束')
@@ -80,6 +91,7 @@ function act(room,seat,a){
 }
 function auto(room){
  const g=room.game,i=g.turn
+ if(room.kind==='gomoku')return act(room,i,{op:'place',index:G.bestMove(g)})
  if(g.phase==='claim')return resolveClaims(room)
  if(g.phase==='bid'){
   const strength=g.hands[i].filter(c=>T.rankOf(c)>=15).length
@@ -109,6 +121,8 @@ function view(room,user){
   if(g.phase==='claim'&&!Object.hasOwn(room.answers,me))options=T.claimOptions(g,me)
   if(g.phase==='discard'&&me===g.turn)options=T.handOptions(g)
   data.game={...common,players,options,drawn:me===g.turn?g.drawn:undefined,claimId:g.claimId,pending:g.pending,remaining:g.wall.length}
+ }else if(kind==='gomoku'){
+  data.game={...common,board:g.board,last:g.last,winLine:g.winLine}
  }else{
   data.game={...common,hand:g.hands[me],counts:g.hands.map(h=>h.length),last:g.last,
    bid:g.bid,landlord:g.landlord,multiplier:g.multiplier,bottom:g.landlord==null?[]:g.bottom}
@@ -284,7 +298,7 @@ module.exports=function initTables(db,boardRooms){
     }else{
      requireRule(a.op==='start'&&room.seats.length===capacity[room.kind],'请邀请好友或添加电脑坐满牌桌')
      room.startRev=room.rev+1
-     room.game=room.kind==='mahjong'?T.newMahjong():T.newLandlord()
+     room.game=newGame[room.kind]()
      schedule(room)
     }
    }else{
@@ -317,7 +331,7 @@ module.exports=function initTables(db,boardRooms){
   }
   const room={code:g.code,host:g.host,kind:g.kind,rev:g.rev,startRev:g.rev+1,
    seats:g.players.map(({id,name,bot})=>({id,name,bot})),
-   game:g.kind==='mahjong'?T.newMahjong():T.newLandlord()}
+   game:newGame[g.kind]()}
   schedule(room)
   transfer(room,previous,true)
  }

@@ -2,6 +2,7 @@ const games={
  board:['环球大富翁','2–8 人','环球地产 · 掷骰经营','🎲'],
  mahjong:['四人麻将','4 人','吃碰杠胡 · 番数结算','🀄'],
  landlord:['三人斗地主','3 人','叫分争地主 · 倍数结算','🃏'],
+ gomoku:['五子棋','2 人','黑白对弈 · 五子连珠',''],
  fishing:['闲钓时光','1–8 人','湖畔垂钓 · 鱼获收藏',''],
  farm:['星露谷','单人','像素农场 · 四季经营','']
 }
@@ -23,6 +24,7 @@ function showHub(){
    'data-kind="'+id+'" aria-pressed="'+(id===kind)+'" '+(g&&(!host||id==='farm')?'disabled':''))).join('')
  area.innerHTML='<h2>'+(g?(host?'选择游戏':'房主选择的游戏'):'游戏大厅')+'</h2><div class="choiceGrid">'+choices+'</div>'
  if(!g){
+  if(kind==='gomoku')area.innerHTML+='<a class="campLink" href="/tabletop?game=gomoku&local=1">直接开始电脑练习 →</a>'
   if(kind==='fishing'&&user)area.innerHTML+='<a class="campLink" href="/fishing">个人营地 · 仓库、工坊和商店 →</a>'
   if(kind==='farm'&&user)area.innerHTML+='<a class="campLink" href="/farm">进入个人农场 · 自动保存 →</a>'
   return

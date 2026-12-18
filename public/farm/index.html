@@ -23,7 +23,7 @@
   </section>
   <div class="workspace">
    <section class="farmMap">
-    <div class="mapHeader"><div><h2>晨雾农庄</h2><small>选择农具，再点击田地操作</small></div><div class="mapActions"><button id="zoom" type="button" class="secondary">放大地图</button><button id="quickSleep" type="button" class="secondary">下一天</button></div></div>
+    <div class="mapHeader"><div><h2 id="mapTitle">晨雾农庄</h2><small id="mapHint">选择农具，再点击田地操作</small></div><div class="areaTabs" id="areas" aria-label="地点"><button data-area="farm" aria-pressed="true">农庄</button><button data-area="forest">林地</button><button data-area="mine">矿洞</button></div><div class="mapActions"><button id="zoom" type="button" class="secondary">放大地图</button><button id="quickSleep" type="button" class="secondary">下一天</button></div></div>
     <div class="mapViewport" id="mapViewport"><canvas id="world" width="480" height="336" tabindex="0" role="img" aria-label="原创像素农场，使用方向键移动选择框，空格使用工具；点击农田也可以操作"></canvas></div>
     <div class="tileStatus"><span id="tileInfo">田地</span><select id="seedSelect" aria-label="选择播种作物" hidden></select><span class="keyboardHint">方向键 / WASD 移动 · 空格操作</span></div>
     <div class="toolbar" id="tools" aria-label="农具选择"></div>
@@ -31,7 +31,8 @@
    <aside class="farmPanel">
     <div class="panelTabs" id="tabs" aria-label="农场菜单">
      <button data-tab="farm" aria-pressed="true">今日农事</button><button data-tab="shop">种子商店</button>
-     <button data-tab="bag">仓库出售</button><button data-tab="coop">鸡舍</button>
+     <button data-tab="bag">仓库出售</button><button data-tab="coop">养殖场</button>
+     <button data-tab="build">建造工坊</button><button data-tab="resource">采集资源</button>
     </div>
     <div id="panel"></div>
     <div class="restPanel">

@@ -1,7 +1,7 @@
 'use strict'
 const R=FishingRules,$=s=>document.querySelector(s),app=$('#app'),sheet=$('#sheet')
 let p,g,user,me,site,live,host,cast,offset=0,request=0,pending=false,report
-let tab='',page=1,selected='',rot=false,area=0,bait=0,bookArea=0,craft='rod',audio,muted=false
+let tab='',page=1,selected='',rot=false,area=0,bait=0,bookArea=0,craft='rod'
 let background='',renderKey='',timer,biteSound='',materials=[],drag,polling=false,latency=0
 let filter='all',track=''
 const now=()=>Date.now()+offset
@@ -14,14 +14,6 @@ function toast(msg){
  ;(sheet.open?sheet:document.body).append(el)
  el.textContent=msg
  timer=setTimeout(()=>el.textContent='',2800)
-}
-function tone(...notes){
- if(!audio||muted)return
- notes.forEach((freq,i)=>{
-  const t=audio.currentTime+i*.09,o=audio.createOscillator(),v=audio.createGain()
-  o.frequency.value=freq;o.connect(v);v.connect(audio.destination)
-  v.gain.setValueAtTime(.08,t);v.gain.exponentialRampToValueAtTime(.001,t+.28);o.start(t);o.stop(t+.3)
- })
 }
 function button(op,label,cls='',disabled=false){
  return '<button type="button" data-act="'+op+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
@@ -89,9 +81,19 @@ async function call(cmd='view',extra={}){
   if(cmd==='exit'&&!data.report)return location.replace('/')
   if(data.report){report=data.report;tab='report'}
   else if(old&&(old.phase!==g?.phase||old.code!==g?.code)){tab='';selected=''}
-  if(oldCast&&!cast&&!oldCast.landed&&cmd==='view')toast('鱼跑了，再试一次')
+  if(cmd==='cast'&&cast)fishingAudio.play('cast')
+  if(cmd==='cancel'||(old?.phase==='fishing'&&!live))fishingAudio.cancel()
+  if(cmd==='dismiss'||cmd==='release')fishingAudio.play('release')
+  if(oldCast&&!oldCast.landed&&live){
+   if(!cast&&(cmd==='hook'||cmd==='view')){
+    fishingAudio.play('escape')
+    if(cmd==='view')toast('鱼跑了，再试一次')
+   }else if(cast&&!cast.landed&&cast.step>oldCast.step){
+    fishingAudio.play(cast.miss>oldCast.miss?'miss':'reel')
+   }
+  }
   if(cast?.landed&&!oldCast?.landed){
-   tab='bag';selected='new';rot=false;tone(523,659,784,1047)
+   tab='bag';selected='new';rot=false;fishingAudio.play('landed')
   }
   if(['dismiss','keep','equip','cancel','start','exit'].includes(cmd)&&!data.report)tab=''
   if(['move','split','store','release','sell','tidy','expand'].includes(cmd)){
@@ -119,9 +121,13 @@ async function lobbyOp(op,extra={}){
 }
 function render(){
  setScene()
+ fishingAudio.scene(live?site:null,R.period(now()))
  const heading=live?R.names[site.area]+' · '+site.name:'闲钓时光'
  app.className=live?'playing':'landing'
- app.innerHTML='<header><div class="plaque"><strong>'+heading+'</strong><span id="clock">'+clock()+'</span></div><div class="row"><b class="plaque cash">'+gold(p.gold)+'</b>'+button('sound',muted?'静音':'音效','small')+button('help','玩法','small')+'</div></header>'+(live?play():lobby())
+ $('header').hidden=false
+ $('#heading').textContent=heading
+ $('.cash').innerHTML=gold(p.gold)
+ $('#content').innerHTML=live?play():lobby()
  frame()
 }
 function lobby(){
@@ -175,8 +181,8 @@ function frame(){
  if(!live||!cast||cast.landed)return
  const t=now(),bit=t>=cast.bite,btn=$('[data-act=hook]'),meter=$('#meter')
  if(!btn)return
- if(bit&&biteSound!==cast.id){
-  tone(700,1100);biteSound=cast.id
+ if(bit&&t<cast.deadline&&biteSound!==cast.id){
+  fishingAudio.play('bite');biteSound=cast.id
   if(sheet.open){tab='';sheet.close()}
  }
  const left=Math.max(0,cast.deadline-t)
@@ -355,7 +361,6 @@ function act(action){
  if(pending)return
  if(['help','rods','bag','shop','buy','craft','rank','book','bait'].includes(cmd))return openTab(cmd)
  switch(cmd){
-  case 'sound':muted=!muted;render();tone(460);break
   case 'area':if(k!==area)call('site',{site:R.sites.find(s=>s.area===k).id});break
   case 'region':bookArea=k;drawSheet();break
   case 'site':if(k!==site.id)call('site',{site:k});break
@@ -376,7 +381,7 @@ function act(action){
   case 'close':openTab('');break
   case 'equip':call('equip',{k});break
   case 'choose':bait=k;openTab('');render();break
-  case 'cast':tone(380,245);call('cast',{bait});break
+  case 'cast':call('cast',{bait});break
   case 'item':choose(arg);break
   case 'rotate':rot=!rot;drawSheet();break
   case 'keep':{
@@ -433,18 +438,44 @@ function act(action){
   case 'start':case 'hook':case 'cancel':call(cmd);break
  }
 }
+const volumeSlider=$('#volume'),volumeButton=$('#volume-button'),volumePanel=$('#volume-panel'),muteButton=$('[data-act=sound]')
+function showVolume(open){
+ volumePanel.hidden=!open
+ volumeButton.setAttribute('aria-expanded',String(open))
+}
+function updateVolume(){
+ const level=fishingAudio.volume
+ volumeSlider.value=level
+ volumeSlider.setAttribute('aria-valuetext',level+'%')
+ $('#volume-panel output').value=level+'%'
+ muteButton.setAttribute('aria-pressed',String(!level))
+ muteButton.title=level?'静音':'取消静音'
+}
+volumeButton.onclick=()=>showVolume(volumePanel.hidden)
+volumeSlider.oninput=()=>{
+ fishingAudio.setVolume(volumeSlider.valueAsNumber)
+ updateVolume()
+}
+volumeSlider.onchange=()=>{if(!live)fishingAudio.play('on')}
+updateVolume()
 document.addEventListener('click',e=>{
- if(!audio&&window.AudioContext)audio=new AudioContext()
+ if(!volumePanel.hidden&&!e.target.closest('.sound-controls'))showVolume(false)
+ fishingAudio.unlock()
  if(Date.now()-dragEnd<100&&e.target.closest('.grid'))return
  const b=e.target.closest('[data-act]')
+ if(b===muteButton){fishingAudio.toggle();updateVolume();return}
  if(b)return act(b.dataset.act)
  const grid=e.target.closest('.grid')
  if(grid&&selected)drop(grid,e)
 })
 document.addEventListener('keydown',e=>{
+ if(e.code==='Escape'&&!volumePanel.hidden){
+  showVolume(false);volumeButton.focus();return
+ }
  if(e.repeat)return
  if(e.code==='KeyR'&&tab==='bag'&&picked())act('rotate')
  if(e.code==='Space'&&live&&!sheet.open){
+  if(!cast&&e.target.closest?.('.sound-controls button'))return
   e.preventDefault()
   const b=$('.mainAction button')
   if(b&&!b.disabled)b.click()

@@ -242,7 +242,7 @@ http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
  let path=req.url.split('?')[0]
- if(path==='/fishing'||/^\/fishing\/(?:rules\.js|style\.css|client\.js|(?:angler|friends|pier|market|site[0-7]|fish[0-2]|bags|bait|rods)\.png)$/.test(path)){
+ if(path==='/fishing'||/^\/fishing\/(?:rules\.js|style\.css|audio\.js|client\.js|(?:angler|friends|pier|market|site[0-7]|fish[0-2]|bags|bait|rods)\.png)$/.test(path)){
   const file=path==='/fishing'?'/fishing/index.html':path
   res.setHeader('Content-Type',({html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',png:'image/png'})[file.split('.').pop()])
   if(file.endsWith('.png'))res.setHeader('Cache-Control','public,max-age=86400')

@@ -21,6 +21,7 @@
 .marketAnnouncement{display:grid;gap:3px;margin-top:8px;padding:9px 10px;border:1px solid currentColor;border-radius:7px;background:#102531}
 .marketAnnouncement span{font-size:15px;font-weight:800}
 .marketPoints button{min-height:40px}
+.boardApp #panel .marketPoints button[aria-pressed=true]{background:var(--club-primary);border-color:#f2da9b;color:#1d2d35}
 #marketForm .marketControls button{margin:0;padding:7px 3px;font-size:12px;white-space:nowrap}
 #marketForm input{width:100%;margin:5px 0;padding:8px;background:#102832;color:#fff3d4;border:1px solid #66818d}
 .boardApp:not(.hall) #board:not(.global){

@@ -91,14 +91,16 @@ function investMarket(g,p,amount){
  log(g,p.name+' 投入 '+amount+' 金币参与'+g.market.name)
  phase(g,'marketGuess')
 }
-function guessMarket(g,p,guess){
+function guessMarket(g,p,points){
  const m=g.market
  check(m&&m.slot===p.slot&&m.rounds.length<3,'投资已结束')
- check(Number.isInteger(guess)&&guess>=1&&guess<=6,'请选择1至6点')
- const rolled=randomInt(1,7),hit=guess===rolled
- m.rounds.push({guess,rolled,hit})
+ check(Array.isArray(points)&&points.length===2&&points[0]!==points[1]&&
+  points.every(point=>Number.isInteger(point)&&point>=1&&point<=6),'请选择两个不同的点数')
+ const guesses=[...points].sort((a,b)=>a-b)
+ const rolled=randomInt(1,7),hit=guesses.includes(rolled)
+ m.rounds.push({points:guesses,rolled,hit})
  m.hits=m.rounds.filter(r=>r.hit).length
- log(g,p.name+' 股市第'+m.rounds.length+'轮：猜 '+guess+'，掷出 '+rolled+(hit?' · 命中':' · 未中'))
+ log(g,p.name+' 股市第'+m.rounds.length+'轮：猜 '+guesses.join('、')+'，掷出 '+rolled+(hit?' · 命中':' · 未中'))
  if(m.rounds.length<3){phase(g,'marketGuess');return}
  const payout=Math.round(m.stake*[0,.5,3,8][m.hits])
  m.payout=payout
@@ -474,7 +476,7 @@ function play(g,id,a){
  }
  if(g.phase==='marketGuess'){
   check(a.op==='marketGuess','请完成当前猜点')
-  return guessMarket(g,p,a.point)
+  return guessMarket(g,p,a.points)
  }
  if(g.phase==='end'&&a.op==='end')return next(g)
  if(g.phase==='flight'){
@@ -512,7 +514,11 @@ function auto(g){
   if((p.bot||p.managed)&&stake>=500)return investMarket(g,p,stake)
   return next(g)
  }
- if(g.phase==='marketGuess')return guessMarket(g,p,randomInt(1,7))
+ if(g.phase==='marketGuess'){
+  const first=randomInt(1,7)
+  const second=(first-1+randomInt(1,6))%6+1
+  return guessMarket(g,p,[first,second])
+ }
  if(g.phase==='fork'){
   const options=roadsFor(g)[p.pos].next
   return play(g,p.id,{op:'branch',to:options[randomInt(options.length)].to})

@@ -117,12 +117,26 @@ function branchOptions(cur,mine){
  })
  return '<div class="forkActions">'+choices.join('')+'</div>'
 }
+const marketPicks=new Set()
+let marketRoundKey
+function updateMarketPicks(){
+ for(const button of document.querySelectorAll('.marketPoints [data-point]')){
+  const picked=marketPicks.has(Number(button.dataset.point))
+  button.setAttribute('aria-pressed',String(picked))
+  button.disabled=!picked&&marketPicks.size===2
+ }
+ const confirm=$('[data-op=marketGuess]')
+ if(confirm){
+  confirm.disabled=marketPicks.size!==2
+  confirm.textContent='确认猜点 · '+marketPicks.size+'/2'
+ }
+}
 function marketView(player,mine){
  const coins=n=>n.toLocaleString('zh-CN')
  if(g.phase==='marketOffer'){
   if(!mine)return '<p>等待 '+player.name+' 选择投入金额</p>'
   const max=Math.min(Math.floor(player.money),Math.floor((Number.MAX_SAFE_INTEGER-player.money)/7))
-  return '<p>可用现金 '+coins(max)+' · 三轮各猜一个点数</p><form id="marketForm">'+
+  return '<p>可用现金 '+coins(max)+' · 每轮选两点，任中一点即命中</p><form id="marketForm">'+
    '<label>投入金币 <input name="amount" type="number" inputmode="numeric" min="500" max="'+max+'" step="1" required value="500"></label>'+
    '<div class="marketControls"><button type="button" data-op="marketMax" data-max="'+max+'">全部现金</button><button class="primary">确认投入</button><button type="button" data-op="pass">放弃</button></div></form>'+
    '<small>命中 0 / 1 / 2 / 3 次，分别返还 0 / 50% / 3倍 / 8倍</small>'
@@ -131,7 +145,7 @@ function marketView(player,mine){
  const rounds=Array.from({length:3},(_,i)=>{
   const r=market.rounds[i]
   return '<span class="'+(r?r.hit?'marketHit':'marketMiss':'')+'"><b>第 '+(i+1)+' 轮</b><small>'+
-   (r?'猜 '+r.guess+' · 开 '+r.rolled+(r.hit?' ✓':' ×'):i===market.rounds.length?'待开盘':'待开始')+'</small></span>'
+   (r?'猜 '+(r.points?.join('、')??r.guess)+'<br>开 '+r.rolled+(r.hit?' ✓':' ×'):i===market.rounds.length?'待开盘':'待开始')+'</small></span>'
  }).join('')
  const summary='<p>投入 '+coins(market.stake)+' 金币 · 命中 '+(market.hits||0)+' / 3</p><div class="marketRounds">'+rounds+'</div>'
  if(market.payout!==undefined){
@@ -143,8 +157,8 @@ function marketView(player,mine){
  const remaining=3-market.rounds.length,hits=market.hits||0
  const returns=[0,0.5,3,8]
  const range='<small>最终可能返还 '+coins(Math.round(market.stake*returns[hits]))+' ～ '+coins(market.stake*returns[hits+remaining])+'</small>'
- const points=Array.from({length:6},(_,i)=>btn('marketGuess',String(i+1),'','data-point="'+(i+1)+'"')).join('')
- return summary+range+(mine?'<div class="marketPoints" aria-label="猜点数">'+points+'</div>':'<p>等待 '+player.name+' 猜点</p>')
+ const points=Array.from({length:6},(_,i)=>btn('marketPick',String(i+1),'','data-point="'+(i+1)+'"')).join('')
+ return summary+range+(mine?'<p>第 '+(market.rounds.length+1)+' 轮 · 请选择两个不同点数</p><div class="marketPoints" aria-label="猜点数">'+points+'</div>'+btn('marketGuess','确认猜点','primary','disabled'):'<p>等待 '+player.name+' 猜点</p>')
 }
 function stage(level){
  return ['待售','空地','已盖房','升级 1/3','升级 2/3','满级 3/3'][level]
@@ -153,7 +167,7 @@ function detail(i){
  let t=tiles[i],a=g?.plots[i],p=g?.players.find(p=>p.id===a?.owner)
  const head=(p?.jailed?'<p class="facts">业主服刑中 · 剩余 '+p.jailed+' 轮 · 停留免租</p>':'')+'<div style="width:88px;margin:12px auto">'+art(t,i)+'</div>'
  if(!t.price)return show(t.name,head+'<p>'+{
- go:'掷骰经过或停在起点，获得 '+(g?.passBonus??2000).toLocaleString()+' 金币。每圈只领一次，机场传送不领取。',luck:'抽一张机会卡，自动结算随机奖惩。',fate:'抽一张命运卡，自动结算生活事件。',jail:'正常抵达只算探访，可以照常行动。',arrest:'直接前往监狱，不领取起点奖励，随机停 1–5 轮，刑满自动出狱。',parking:'免费休息，现金和资产不变。',income:'固定缴纳 '+t.tax+' 金币。',property:'固定缴纳 '+t.tax+' 金币。',market:'抵达后可投入500金币以上的现金，猜三轮独立的单骰点数。命中0、1、2、3次分别返还0、50%、3倍、8倍。'
+ go:'掷骰经过或停在起点，获得 '+(g?.passBonus??2000).toLocaleString()+' 金币。每圈只领一次，机场传送不领取。',luck:'抽一张机会卡，自动结算随机奖惩。',fate:'抽一张命运卡，自动结算生活事件。',jail:'正常抵达只算探访，可以照常行动。',arrest:'直接前往监狱，不领取起点奖励，随机停 1–5 轮，刑满自动出狱。',parking:'免费休息，现金和资产不变。',income:'固定缴纳 '+t.tax+' 金币。',property:'固定缴纳 '+t.tax+' 金币。',market:'抵达后可投入500金币以上的现金。共三轮，每轮选两个不同点数，掷中任意一个就算命中。命中0、1、2、3次分别返还0、50%、3倍、8倍。'
  }[t.type]+'</p>')
  if(t.type!=='land'){
  return show(t.name,head+'<p>'+t.region+' · 售价 '+t.price+' 金币<br>'+(a?'业主 '+p?.name+' · 当前租金 '+a.rent:'待售')+'</p><p>每次固定收租 '+t.rents[0]+' 金币。不可盖房或升级。</p>'+(t.type==='airport'?'<h3>机场起飞</h3><p>'+airportRules+'</p>':'<h3>水电费</h3><p>'+utilityRules+'</p>'))
@@ -284,6 +298,11 @@ function render(){
  let text=rolling?(mine?(mapId==='global'?'点击掷双骰':'点击骰子出发'):'等待对方掷骰'):buying?offerInfo(cur):g.history[0]
  let action=''
  const stock=g.phase==='marketOffer'||g.phase==='marketGuess'||(g.phase==='end'&&g.market)
+ const newMarketRound=g.phase==='marketGuess'&&mine?g.code+':'+g.seq+':'+g.market.rounds.length:null
+ if(newMarketRound!==marketRoundKey){
+  marketRoundKey=newMarketRound
+  marketPicks.clear()
+ }
  if(stock){
   text=marketView(cur,mine)
   if(g.phase==='end'&&mine)action=btn('end','结束回合','endTurn')
@@ -325,6 +344,7 @@ function render(){
   panel.insertAdjacentHTML('afterbegin',row(btn('zoom',$('#islandSurface').classList.contains('zoomed')?'缩小地图':'放大地图','mapZoom')+btn('labels',$('#islandSurface').classList.contains('scenic')?'显示地名':'隐藏地名','mapZoom')))
  }
  if(stock)panel.prepend($('#message'))
+ if(newMarketRound)updateMarketPicks()
  const marketForm=$('#marketForm')
  if(marketForm)marketForm.onsubmit=e=>{
   e.preventDefault()
@@ -456,7 +476,13 @@ document.addEventListener('click',async e=>{
  if(op==='managed')return api('managed',{enabled:!me.managed,code:g.code,rev:g.rev})
  if(op==='roll')return rollOnce(b)
  if(op==='marketMax'){$('#marketForm').elements.amount.value=b.dataset.max;return}
- if(op==='marketGuess')return api(op,{point:Number(b.dataset.point),code:g.code,rev:g.rev})
+ if(op==='marketPick'){
+  const point=Number(b.dataset.point)
+  if(!marketPicks.delete(point)&&marketPicks.size<2)marketPicks.add(point)
+  updateMarketPicks()
+  return
+ }
+ if(op==='marketGuess'&&marketPicks.size===2)return api(op,{points:[...marketPicks],code:g.code,rev:g.rev})
  if(op==='stockStats'){
   const players=g.players.filter(p=>p.marketStats).sort((a,b)=>(b.marketStats.returned-b.marketStats.invested)-(a.marketStats.returned-a.marketStats.invested))
   return show('本局股市记录',players.map(p=>{

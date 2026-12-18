@@ -256,7 +256,7 @@ http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
  let path=req.url.split('?')[0]
- if(path==='/farm'||/^\/farm\/(?:client\.js|style\.css|cover\.png|map\.png|forest\.png|mine\.png)$/.test(path)){
+ if(path==='/farm'||/^\/farm\/(?:(?:client|character)\.js|style\.css|(?:cover|map|forest|mine)\.png)$/.test(path)){
   const file=path==='/farm'?'/farm/index.html':path
   res.setHeader('Content-Type',({html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',png:'image/png'})[file.split('.').pop()])
   if(file.endsWith('.png'))res.setHeader('Cache-Control','public,max-age=86400')

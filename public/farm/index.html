@@ -11,7 +11,7 @@
  <header class="farmHeader">
   <a class="farmBrand" href="/">摸鱼游戏厅</a>
   <div class="farmTitle"><h1>星露谷</h1><small>个人农场</small></div>
-  <div class="headerRight"><span id="account">连接中</span><a class="back" href="/">返回大厅</a></div>
+  <div class="headerRight"><span id="account">连接中</span><button id="wardrobe" type="button" class="secondary" disabled>换装</button><a class="back" href="/">返回大厅</a></div>
  </header>
  <main class="farmShell" hidden>
   <section class="statusBar" aria-label="农场状态">
@@ -24,7 +24,7 @@
   <div class="workspace">
    <section class="farmMap">
     <div class="mapHeader"><div><h2 id="mapTitle">晨雾农庄</h2><small id="mapHint">选择农具，再点击田地操作</small></div><div class="areaTabs" id="areas" aria-label="地点"><button data-area="farm" aria-pressed="true">农庄</button><button data-area="forest">林地</button><button data-area="mine">矿洞</button></div><div class="mapActions"><button id="zoom" type="button" class="secondary">放大地图</button><button id="quickSleep" type="button" class="secondary">下一天</button></div></div>
-    <div class="mapViewport" id="mapViewport"><canvas id="world" width="480" height="336" tabindex="0" role="img" aria-label="原创像素农场，使用方向键移动选择框，空格使用工具；点击农田也可以操作"></canvas></div>
+    <div class="mapViewport" id="mapViewport"><canvas id="world" width="480" height="336" tabindex="0" aria-label="像素农场地图。方向键移动，空格使用农具，也可直接点击田地或资源点。"></canvas></div>
     <div class="tileStatus"><span id="tileInfo">田地</span><select id="seedSelect" aria-label="选择播种作物" hidden></select><span class="keyboardHint">方向键 / WASD 移动 · 空格操作</span></div>
     <div class="toolbar" id="tools" aria-label="农具选择"></div>
    </section>
@@ -42,8 +42,22 @@
    </aside>
   </div>
  </main>
+ <dialog id="wardrobeDialog" aria-labelledby="wardrobeTitle">
+  <form id="lookForm">
+   <div class="wardrobeHeader"><h2 id="wardrobeTitle">农夫衣橱</h2><button id="closeWardrobe" type="button" class="secondary" aria-label="关闭衣橱">关闭</button></div>
+   <div class="wardrobeBody">
+    <div class="lookPreview">
+     <canvas id="lookCanvas" width="120" height="56" aria-label="农夫正面、侧面和背面预览"></canvas>
+     <button id="previewWalk" type="button" class="secondary" aria-pressed="false">预览走路</button>
+    </div>
+    <div id="lookOptions"></div>
+   </div>
+   <div class="wardrobeFooter"><button class="primary" type="submit">保存外观</button></div>
+  </form>
+ </dialog>
  <div id="loading" class="loading"><h2>正在打开个人农场…</h2><p>你的农场进度将自动保存。</p></div>
  <div id="toast" role="status" aria-live="polite"></div>
+ <script src="/farm/character.js"></script>
  <script src="/farm/client.js"></script>
 </body>
 </html>

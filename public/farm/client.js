@@ -8,6 +8,8 @@ scene.src='/farm/map.png'
 const forestScene=new Image(),mineScene=new Image()
 forestScene.onload=mineScene.onload=()=>draw()
 const tileSize=16,fieldX=160,fieldY=112
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const {options:lookOptions,defaultLook,draw:drawCharacter,vectors}=FarmCharacter
 const tools=[
  {id:'hoe',label:'锄头',hint:'耕地',cost:2},
  {id:'plant',label:'种子',hint:'播种',cost:1},
@@ -18,7 +20,8 @@ const tools=[
  {id:'pick',label:'矿镐',hint:'采矿',cost:4}
 ]
 let state,tool='hoe',tab='farm',seed='radish',selected=28,nodeSelected=0,area='farm',depth=0,working=false,toastTimer
-let position={x:fieldX+4*tileSize+8,y:fieldY+3*tileSize},walking=0
+let position={x:fieldX+4*tileSize+8,y:fieldY+3*tileSize+8},facing='south',step=0,swing=null,effect=null
+let motion=0,cancelWalk,actionBusy=false
 const number=n=>n.toLocaleString('zh-CN')
 const crop=id=>state.crops.find(item=>item.id===id)
 const rect=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
@@ -27,22 +30,23 @@ function toast(text){
  clearTimeout(toastTimer);$('#toast').textContent=text
  toastTimer=setTimeout(()=>$('#toast').textContent='',3200)
 }
-async function request(action='state',args={}){
- if(working)return
+async function request(action='state',args={},fromTool=false){
+ if(working||(actionBusy&&!fromTool))return false
  working=true
  try{
-  const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'farm',action,rev:state?.farm.rev,...args})})
+  const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(8000),body:JSON.stringify({op:'farm',action,rev:state?.farm.rev,...args})})
   const data=await response.json()
   if(data.error){
-   if(data.error.includes('请先登录')){location.replace('/');return}
+   if(data.error.includes('请先登录')){location.replace('/');return false}
    toast(data.error)
-   if(data.error.includes('农场已更新')){working=false;return await request()}
-   return
+   if(data.error.includes('农场已更新')){working=false;await request('state',{},true);toast(data.error)}
+   return false
   }
   state=data
   if(action!=='state')toast(state.farm.logs[0])
   render()
- }catch{toast('连接异常，请稍后重试')}
+  return true
+ }catch{toast('连接异常，请稍后重试');return false}
  finally{working=false}
 }
 function grass(c,x,y,palette){
@@ -132,14 +136,18 @@ function drawPlot(c,plot,x,y,index){
   rect(c,x,y+11,1,5,color);rect(c,x,y+15,5,1,color);rect(c,x+15,y+11,1,5,color);rect(c,x+11,y+15,5,1,color)
  }
 }
-function farmer(c,x,y){
- // An original 16-bit style farmer sprite.
- rect(c,x+4,y+15,10,2,'#49624b')
- rect(c,x+4,y+11,4,5,'#425e7b');rect(c,x+10,y+11,4,5,'#425e7b')
- rect(c,x+4,y+15,4,2,'#453e39');rect(c,x+10,y+15,4,2,'#453e39')
- rect(c,x+3,y+7,12,6,'#799ab1');rect(c,x+5,y+8,8,6,'#3d7189');rect(c,x+2,y+9,3,4,'#dfac7f');rect(c,x+13,y+9,3,4,'#dfac7f')
- rect(c,x+6,y+4,8,5,'#eec198');rect(c,x+12,y+5,1,1,'#4d4542')
- rect(c,x+3,y+2,13,3,'#a8793f');rect(c,x+6,y,8,3,'#e1bb66');rect(c,x+1,y+4,16,2,'#efce7f')
+function drawPlayer(){
+ drawCharacter(ctx,position.x,position.y,{look:state.farm.appearance||defaultLook,facing,step,swing})
+ if(!effect)return
+ const {x,y,progress:p,tool:kind}=effect
+ const tint={water:'#99e3ee',plant:'#d6e29a',harvest:'#ffe1a0',axe:'#e2af72',pick:'#d2dfeb',clear:'#acc975',hoe:'#e5b078'}[kind]
+ ctx.save()
+ ctx.globalAlpha=1-p
+ for(let i=0;i<8;i++){
+  const angle=i*Math.PI/4,reach=3+(7+(i%3)*2)*p
+  rect(ctx,x+Math.cos(angle)*reach,y+Math.sin(angle)*reach-9*Math.sin(Math.PI*p),2,i%2===0?3:2,tint)
+ }
+ ctx.restore()
 }
 function hen(c,x,y){
  rect(c,x+1,y+7,11,7,'#efd5aa');rect(c,x+9,y+3,6,8,'#fff0d3')
@@ -207,7 +215,7 @@ function drawResourceArea(){
   }
   if(i===nodeSelected)nodeOutline(ctx,x-23,y-22,46,48)
  })
- farmer(ctx,position.x-9,position.y-14)
+ drawPlayer()
 }
 function draw(){
  if(!state)return
@@ -253,20 +261,58 @@ function draw(){
   herd.forEach((id,i)=>livestock(ctx,307+(i%5)*25,290+Math.floor(i/5)*17,id))
  }
  f.plots.forEach((plot,i)=>drawPlot(ctx,plot,fieldX+(i%state.columns)*16,fieldY+Math.floor(i/state.columns)*16,i))
- farmer(ctx,position.x-9,position.y-14)
+ drawPlayer()
  if(state.rain){for(let i=0;i<45;i++){const x=(i*37+7)%480,y=(i*61+13)%336;rect(ctx,x,y,1,4,'#d1e8df88')}}
 }
-function walkTo(i){
- cancelAnimationFrame(walking)
- const node=nodePosition(i)
- const target=area==='farm'?{x:fieldX+(i%state.columns)*16+8,y:fieldY+Math.floor(i/state.columns)*16+16}:{x:node.x-18,y:node.y+17}
- const start={...position},time=performance.now(),duration=Math.min(350,Math.hypot(target.x-start.x,target.y-start.y)*5+80)
- function frame(now){
-  const a=Math.min(1,(now-time)/duration)
-  position={x:start.x+(target.x-start.x)*a,y:start.y+(target.y-start.y)*a}
-  draw();if(a<1)walking=requestAnimationFrame(frame)
- }
- walking=requestAnimationFrame(frame)
+function pointAt(index){
+ if(area!=='farm')return nodePosition(index)
+ return {x:fieldX+(index%state.columns+.5)*tileSize,y:fieldY+(Math.floor(index/state.columns)+.5)*tileSize}
+}
+function direction(dx,dy){
+ if(Math.abs(dx)>Math.abs(dy))return dx<0?'west':'east'
+ return dy<0?'north':'south'
+}
+function keepVisible(point){
+ const map=$('#mapViewport'),box=canvas.getBoundingClientRect(),viewport=map.getBoundingClientRect()
+ const x=box.left-viewport.left+point.x*box.width/canvas.width
+ const y=box.top-viewport.top+point.y*box.height/canvas.height
+ if(x<32||x>map.clientWidth-32)map.scrollLeft+=x-map.clientWidth/2
+ if(y<28||y>map.clientHeight-28)map.scrollTop+=y-map.clientHeight/2
+}
+function walkTo(target){
+ cancelWalk?.()
+ const start={...position},dx=target.x-start.x,dy=target.y-start.y
+ const distance=Math.hypot(dx,dy)
+ if(distance>0.5)facing=direction(dx,dy)
+ if(distance<=0.5||reduceMotion.matches){position=target;step=0;draw();return Promise.resolve(true)}
+ const begin=performance.now(),duration=Math.min(560,Math.max(100,distance*4))
+ return new Promise(resolve=>{
+  cancelWalk=()=>{
+   cancelAnimationFrame(motion);cancelWalk=null;step=0;resolve(false)
+  }
+  function frame(now){
+   const elapsed=now-begin,p=Math.min(1,elapsed/duration)
+   position={x:start.x+dx*p,y:start.y+dy*p}
+   step=p<1?[1,0,-1,0][Math.floor(elapsed/73)%4]:0
+   draw()
+   if(p<1)motion=requestAnimationFrame(frame)
+   else{cancelWalk=null;resolve(true)}
+  }
+  motion=requestAnimationFrame(frame)
+ })
+}
+function animate(duration,frame){
+ if(reduceMotion.matches){frame(1);return Promise.resolve()}
+ const begin=performance.now()
+ return new Promise(resolve=>{
+  function paint(now){
+   const progress=Math.min(1,(now-begin)/duration)
+   frame(progress)
+   if(progress<1)requestAnimationFrame(paint)
+   else resolve()
+  }
+  requestAnimationFrame(paint)
+ })
 }
 function toolIcon(c,id){
  const p=(x,y,w,h,color)=>rect(c,x,y,w,h,color)
@@ -307,18 +353,20 @@ function refreshIcons(){
  }
 }
 function changeArea(next){
- if(!state)return
+ if(!state||actionBusy)return
  area=next
  if(area==='forest'&&!forestScene.src)forestScene.src='/farm/forest.png'
  if(area==='mine'&&!mineScene.src)mineScene.src='/farm/mine.png'
  tool=area==='farm'?'hoe':area==='forest'?'axe':'pick'
- if(area==='farm'){tab='farm';selected=28;position={x:fieldX+72,y:fieldY+48}}
+ if(area==='farm'){tab='farm';selected=28;position={x:fieldX+72,y:fieldY+56}}
  else{tab='resource';nodeSelected=0;position={x:88,y:100}}
- cancelAnimationFrame(walking)
+ cancelWalk?.()
+ facing='south'
  render()
  centerMap()
 }
 function selectTool(id){
+ if(actionBusy)return
  if(id==='axe'&&area!=='forest'){changeArea('forest');return}
  if(id==='pick'&&area!=='mine'){changeArea('mine');return}
  tool=id
@@ -327,8 +375,13 @@ function selectTool(id){
 }
 function renderTools(){
  const list=area==='farm'?tools.slice(0,5):tools.slice(5)
+ const f=state.farm
+ const costs={water:Math.max(1,3-f.tool),axe:Math.max(2,4-f.axe),pick:Math.max(2,4-f.pick)}
  $('#tools').classList.toggle('resourceTools',area!=='farm')
- $('#tools').innerHTML=list.map((item,i)=>'<button class="tool" data-tool="'+item.id+'" aria-pressed="'+(tool===item.id)+'"><canvas width="16" height="16"></canvas><b>'+item.label+'</b><small>'+item.hint+' · '+(i+1)+'</small></button>').join('')
+ $('#tools').innerHTML=list.map((item,i)=>{
+  const cost=costs[item.id]??item.cost,description=item.hint+' · '+cost+' 点体力'
+  return '<button class="tool" data-tool="'+item.id+'" aria-pressed="'+(tool===item.id)+'" title="'+description+'"><canvas width="16" height="16" aria-hidden="true"></canvas><b>'+item.label+'</b><small>'+description+' · '+(i+1)+' 键</small></button>'
+ }).join('')
  for(const button of $('#tools').children)toolIcon(button.firstElementChild.getContext('2d'),button.dataset.tool)
  const available=state.crops.filter(c=>c.season===state.season)
  const selector=$('#seedSelect')
@@ -413,6 +466,7 @@ function render(){
  const f=state.farm
  $('.farmShell').hidden=false;$('#loading').hidden=true
  $('#account').textContent=state.user.name
+ $('#wardrobe').disabled=false
  $('#date').textContent='第 '+state.year+' 年 '+state.seasons[state.season]+'季 '+String(state.seasonDay).padStart(2,'0')+' 日'
  $('#weather').textContent=state.rain?'雨水 · 自动浇水':'晴朗'
  $('#gold').textContent=number(f.gold)+' 金币'
@@ -422,18 +476,39 @@ function render(){
  $('#mapTitle').textContent=area==='farm'?'晨雾农庄':area==='forest'?'晨雾林地':state.depthNames[depth]
  $('#mapHint').textContent=area==='farm'?'选择农具，再点击田地操作':area==='forest'?'点击树木进行砍伐，树木会逐日恢复':'点击矿石进行开采，矿点次日刷新'
  for(const button of $('#areas').children)button.setAttribute('aria-pressed',String(button.dataset.area===area))
+ const panel=$('#panel'),top=panel.scrollTop
  renderTools();renderPanel();updateTile();draw()
+ panel.scrollTop=top
 }
-function operate(){
- if(!state||working)return
- if(area!=='farm'){request(area==='forest'?'chop':'mine',{node:nodeSelected,depth});return}
- request(tool,{tile:selected,...(tool==='plant'?{crop:seed}:{})})
+async function operate(){
+ if(!state||working||actionBusy)return
+ actionBusy=true
+ const action=area==='farm'?tool:area==='forest'?'chop':'mine'
+ const target=pointAt(area==='farm'?selected:nodeSelected)
+ const kind=tool,reach=area==='farm'?12:19
+ const toward=direction(target.x-position.x,target.y-position.y)
+ const [dx,dy]=vectors[toward]
+ const destination={x:target.x-dx*reach,y:target.y-dy*reach+(dx?7:0)}
+ const args=area==='farm'?{tile:selected,...(kind==='plant'?{crop:seed}:{})}:{node:nodeSelected,depth}
+ try{
+  await walkTo(destination)
+  facing=toward
+  await animate(185,progress=>{swing={tool:kind,progress:progress*.55};draw()})
+  const accepted=await request(action,args,true)
+  if(accepted)effect={...target,tool:kind,progress:0}
+  await animate(245,progress=>{
+   swing.progress=.55+progress*.45
+   if(effect)effect.progress=progress
+   draw()
+  })
+ }finally{swing=null;effect=null;actionBusy=false;draw()}
 }
 function locate(event){
+ if(actionBusy||working)return
  const box=canvas.getBoundingClientRect(),x=(event.clientX-box.left)*canvas.width/box.width,y=(event.clientY-box.top)*canvas.height/box.height
  if(area!=='farm'){
   const index=Array.from({length:12},(_,i)=>i).find(i=>{const p=nodePosition(i);return Math.abs(x-p.x)<=32&&Math.abs(y-p.y)<=32})
-  if(index!==undefined){nodeSelected=index;updateTile();walkTo(index);operate()}
+  if(index!==undefined){nodeSelected=index;updateTile();operate()}
   return
  }
  const col=Math.floor((x-fieldX)/tileSize),row=Math.floor((y-fieldY)/tileSize)
@@ -444,11 +519,11 @@ function locate(event){
   else if(x>=30&&x<=145&&y<105){tab='build';renderPanel();toast('农舍可在建造工坊扩建')}
   return
  }
- selected=row*state.columns+col;updateTile();walkTo(selected);operate()
+ selected=row*state.columns+col;updateTile();operate()
 }
 canvas.addEventListener('click',event=>{if(state)locate(event)})
 document.addEventListener('keydown',event=>{
- if(!state||event.target.matches('button,input,select,a,textarea'))return
+ if(!state||$('#wardrobeDialog').open||event.target.closest('button,input,select,a,textarea'))return
  if(/^[1-7]$/.test(event.key)){
   event.preventDefault()
   const index=Number(event.key)-1
@@ -460,13 +535,18 @@ document.addEventListener('keydown',event=>{
  const movement={ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1],ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0]}[event.key]
  if(movement){
   event.preventDefault()
+  if(actionBusy)return
   if(area!=='farm'){
    const col=Math.max(0,Math.min(3,nodeSelected%4+movement[0]))
    const row=Math.max(0,Math.min(2,Math.floor(nodeSelected/4)+movement[1]))
-   nodeSelected=row*4+col;updateTile();walkTo(nodeSelected);return
+   nodeSelected=row*4+col
+   const point=pointAt(nodeSelected)
+   updateTile();walkTo({x:point.x-20,y:point.y+17});keepVisible(point);return
   }
   x=Math.max(0,Math.min(state.columns-1,x+movement[0]));y=Math.max(0,Math.min(state.rows-1,y+movement[1]))
-  selected=y*state.columns+x;updateTile();walkTo(selected)
+  selected=y*state.columns+x
+  const point=pointAt(selected)
+  updateTile();walkTo({x:point.x,y:point.y+9});keepVisible(point)
  }else if(event.code==='Space'){event.preventDefault();operate()}
 })
 $('#tools').addEventListener('click',event=>{
@@ -487,7 +567,7 @@ $('#panel').addEventListener('click',event=>{
  else if(data.sell)request('sell',{item:data.sell,count:data.count==='all'?'all':Number(data.count)})
  else if(data.areaLink)changeArea(data.areaLink)
  else if(data.tabLink){tab=data.tabLink;renderPanel()}
- else if(data.depth!==undefined){depth=Number(data.depth);nodeSelected=0;render();centerMap()}
+ else if(data.depth!==undefined&&!actionBusy){depth=Number(data.depth);nodeSelected=0;render();centerMap()}
  else if(data.action)request(data.action,{animal:data.animal,building:data.building,tool:data.upgradeTool})
 })
 $('#sleep').onclick=()=>request('sleep')
@@ -502,6 +582,67 @@ function centerMap(){
  const map=$('#mapViewport')
  map.scrollLeft=Math.max(0,(map.scrollWidth-map.clientWidth)/2)
  map.scrollTop=Math.max(0,(map.scrollHeight-map.clientHeight)/2)
+}
+const wardrobe=$('#wardrobeDialog')
+const portrait=$('#lookCanvas'),portraitContext=portrait.getContext('2d')
+const previewButton=$('#previewWalk')
+let draftLook,previewFrame=0,previewing=false
+function paintLook(time=0){
+ portraitContext.clearRect(0,0,portrait.width,portrait.height)
+ for(const [index,direction] of ['south','east','north'].entries()){
+  const x=20+index*40
+  rect(portraitContext,x-17,7,34,42,'#dcc49a')
+  rect(portraitContext,x-16,8,32,40,'#f1dfb6')
+  rect(portraitContext,x-15,38,30,9,'#e3cca0')
+  const frame=previewing?[1,0,-1,0][Math.floor(time/120)%4]:0
+  drawCharacter(portraitContext,x,43,{look:draftLook,facing:direction,step:frame})
+ }
+}
+function tickLook(time){
+ if(!previewing)return
+ paintLook(time)
+ previewFrame=requestAnimationFrame(tickLook)
+}
+function showLookOptions(){
+ $('#lookOptions').innerHTML=Object.entries(lookOptions).map(([id,option])=>
+  '<fieldset><legend>'+option.label+'</legend><div class="lookChoices">'+
+  option.values.map(([name,tint],index)=>'<button type="button" class="lookChoice" data-part="'+id+'" data-value="'+index+'" aria-pressed="'+(draftLook[id]===index)+'">'+
+   (tint?'<i style="--swatch:'+tint+'"></i>':'')+name+'</button>').join('')+
+  '</div></fieldset>'
+ ).join('')
+}
+$('#wardrobe').onclick=()=>{
+ if(!state||working||actionBusy)return
+ draftLook={...defaultLook,...state.farm.appearance}
+ showLookOptions();paintLook();wardrobe.showModal()
+}
+$('#closeWardrobe').onclick=()=>wardrobe.close()
+wardrobe.addEventListener('close',()=>{
+ previewing=false
+ cancelAnimationFrame(previewFrame)
+ previewButton.setAttribute('aria-pressed','false')
+ previewButton.textContent='预览走路'
+})
+previewButton.onclick=()=>{
+ previewing=!previewing
+ previewButton.setAttribute('aria-pressed',String(previewing))
+ previewButton.textContent=previewing?'暂停走路':'预览走路'
+ if(previewing)previewFrame=requestAnimationFrame(tickLook)
+ else{cancelAnimationFrame(previewFrame);paintLook()}
+}
+$('#lookOptions').onclick=event=>{
+ const button=event.target.closest('[data-part]')
+ if(!button)return
+ draftLook[button.dataset.part]=Number(button.dataset.value)
+ for(const option of button.parentNode.children)option.setAttribute('aria-pressed',String(option===button))
+ paintLook(performance.now())
+}
+$('#lookForm').onsubmit=async event=>{
+ event.preventDefault()
+ const submit=event.submitter||event.currentTarget.querySelector('[type=submit]')
+ submit.disabled=true
+ try{if(await request('appearance',{look:draftLook}))wardrobe.close()}
+ finally{submit.disabled=false}
 }
 window.addEventListener('resize',centerMap)
 request().then(centerMap)

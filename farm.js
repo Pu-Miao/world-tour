@@ -1,6 +1,7 @@
 'use strict'
 
 const {check}=require('./game')
+const {defaultLook,validLook}=require('./public/farm/character')
 const columns=12,rows=8,seasonDays=28,maxEnergy=120
 const seasons=['春','夏','秋','冬']
 const crops=[
@@ -89,7 +90,9 @@ function fresh(){
  return f
 }
 function normalize(f){
- if(f.version===2)return false
+ const needsLook=f.appearance==null
+ if(needsLook)f.appearance={...defaultLook}
+ if(f.version===2)return needsLook
  f.version=2
  f.materials??={}
  f.house??=1;f.coop??=1;f.barn??=0;f.axe??=0;f.pick??=0
@@ -166,6 +169,10 @@ function action(f,a){
    else{plot.crop=null;plot.wet=false}
    record(f,'收获了'+crop.name)
   }
+ }else if(type==='appearance'){
+  check(validLook(a.look),'请选择有效的农夫外观')
+  f.appearance=Object.fromEntries(Object.keys(defaultLook).map(id=>[id,a.look[id]]))
+  record(f,'保存了农夫外观')
  }else if(type==='buySeed'){
   const crop=byId[a.crop]
   check(crop&&crop.season===season(f.day),'商店只出售当季种子')

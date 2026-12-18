@@ -6,7 +6,7 @@
 !tables.js
 !Dockerfile
 
-!expedition.js
+!farm.js
 
 !event-writer.js
 !fishing.js
